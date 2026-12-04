@@ -18,7 +18,7 @@ const routes=[
   '/insights/japan-influencer-marketing-cost/',
   '/insights/japan-youtuber-matching-guide/',
   '/insights/youtube-creator-marketing-metrics/',
-  '/project-guide/', '/contact/', '/creators/masubuchi-sachiyo/'
+  '/project-guide/', '/contact/', '/creators/masubuchi-sachiyo/', '/creators/ikeda-mako/'
 ];
 // Verify every indexed public route is covered before browser QA starts.
 // Do not silently skip newly added service/case/insight pages.
@@ -248,9 +248,17 @@ try{
         // The homepage partner feature also points to the supplied profile photo.
         if(route==='/'){
           const homePortrait=page.locator('.luen-creator-feature-media img.luen-creator-portrait');
-          if(await homePortrait.count()!==1)fail(route,v.name,'Homepage partner portrait missing');
+          if(await homePortrait.count()!==2)fail(route,v.name,'Expected two homepage partner portraits');
+          const roster=await page.locator('.luen-creator-roster').evaluate(el=>({cols:getComputedStyle(el).gridTemplateColumns.split(/\s+/).filter(Boolean).length, cards:[...el.querySelectorAll('article')].map(a=>({left:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right}))}));
+          if(roster.cols!==(v.width>=1050?2:1)||roster.cards.some(a=>a.left<-2||a.right>v.width+2))fail(route,v.name,'Partner roster layout: '+JSON.stringify(roster));
         }
 
+        if(route==='/creators/ikeda-mako/'){
+          const portrait=page.locator('.luen-profile-media img.luen-creator-portrait');
+          const loaded=await portrait.evaluate(async img=>{try{await img.decode();return img.naturalWidth===640&&img.naturalHeight===640;}catch{return false;}});
+          if(!loaded)fail(route,v.name,'Ikeda supplied portrait failed to decode');
+          if(await page.locator('a[href="/contact/?inquiry=creator&creator=ikeda"]').count()<2)fail(route,v.name,'Ikeda inquiry links missing');
+        }
         // Featured creator: load each local Instagram cover to catch missing assets,
         // and check the YouTube cover baseline without assuming every upload has maxres.
         if(route==='/creators/masubuchi-sachiyo/'){

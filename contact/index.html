@@ -157,7 +157,7 @@
               <label><input type="radio" name="inquiry_type" value="크리에이터 추천"/> 크리에이터 추천 요청</label>
               <label><input type="radio" name="inquiry_type" value="캠페인 기획 상담" checked/> 캠페인 기획 상담</label>
             </div>
-            <p id="selectedCreatorNote" hidden>선택된 파트너: <strong>爆食ますぶちさちよ (마스부치 사치요)</strong></p>
+            <p id="selectedCreatorNote" hidden>선택된 파트너: <strong></strong></p>
             <p id="selectedServiceNote" hidden aria-live="polite"></p>
           </fieldset>
 
@@ -296,7 +296,7 @@
   const params=new URLSearchParams(window.location.search);
   const form=document.getElementById('contactForm');
   if(!form)return;
-  const knownCreators={masubuchi:'爆食ますぶちさちよ (마스부치 사치요)'};
+  const knownCreators={masubuchi:'爆食ますぶちさちよ (마스부치 사치요)',ikeda:'池田真子 (이케다 마코)'};
   const knownServices={
     // Platform-level entries are used by the homepage. Preserve narrower
     // legacy service keys for existing deep links and earlier campaigns.
@@ -325,9 +325,9 @@
   function sync(){
     const isSpecific=Boolean(specific?.checked&&creator);
     if(requested)requested.value=isSpecific?creator:'';
-    if(note)note.hidden=!isSpecific;
+    if(note){note.hidden=!isSpecific;const label=note.querySelector('strong');if(label)label.textContent=isSpecific?creator:'';}
     if(serviceNote)serviceNote.hidden=!service||isSpecific||platform?.value!==service.platform;
-    if(source)source.value=isSpecific?'creator_masubuchi':service?service.source:'';
+    if(source)source.value=isSpecific?'creator_'+creatorKey:service?service.source:'';
   }
   if(creator&&params.get('inquiry')==='creator'&&specific){specific.checked=true;}
   controls.forEach(control=>control.addEventListener('change',sync));

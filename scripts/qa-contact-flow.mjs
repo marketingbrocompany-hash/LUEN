@@ -196,6 +196,17 @@ try{
     if(!creatorState.selected||creatorState.source!=='creator_masubuchi'||!creatorState.requested)
       fail('/contact/','creator-regression','Existing creator intent lost: '+JSON.stringify(creatorState));
     await creator.close();
+    const ikeda=await ctaContext.newPage();
+    await ikeda.goto(BASE+'/contact/?inquiry=creator&creator=ikeda',{waitUntil:'domcontentloaded',timeout:45000});
+    const ikedaState=await ikeda.locator('#contactForm').evaluate(form=>({
+      selected:form.querySelector('#inquirySpecific')?.checked,
+      requested:form.querySelector('#creatorRequested')?.value,
+      source:form.querySelector('input[name="source_case"]')?.value,
+      note:form.querySelector('#selectedCreatorNote strong')?.textContent
+    }));
+    if(!ikedaState.selected||ikedaState.source!=='creator_ikeda'||ikedaState.requested!=='池田真子 (이케다 마코)'||ikedaState.note!==ikedaState.requested)
+      fail('/contact/','ikeda-inquiry','Ikeda intent lost: '+JSON.stringify(ikedaState));
+    await ikeda.close();
   }catch(e){fail('/contact/','service-cta-exception',String(e.message).slice(0,400));}
   await ctaContext.close();
 }finally{

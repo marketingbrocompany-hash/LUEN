@@ -319,6 +319,7 @@ const checks=[
       &&fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8')
         .includes('html body #selected-content #work .portfolio-viewport');
   })()],
+  ['Ikeda partner profile, portrait, inquiry and sitemap wired',(()=>{const creator=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');return home.includes('/creators/ikeda-mako/')&&home.includes('/contact/?inquiry=creator&amp;creator=ikeda')&&creator.includes('약 34.3만')&&creator.includes('약 2.1만')&&creator.includes('/cases/ikeda-edita/')&&creator.includes('/contact/?inquiry=creator&amp;creator=ikeda')&&fs.existsSync(path.join(root,'assets/images/creators/ikeda/ikeda-mako-profile.avif'))&&fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com/creators/ikeda-mako/');})()],
   ['partner roster has distinct profile and inquiry links',home.includes('id="partner-creators"')&&home.includes('/creators/masubuchi-sachiyo/')&&home.includes('/contact/?inquiry=creator&amp;creator=masubuchi')],
   ['creator one-page storytelling covers bibigo without another page and omits requested disclaimer',(()=>{
     const creator=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');

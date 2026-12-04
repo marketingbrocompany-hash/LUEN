@@ -71,7 +71,7 @@ for(const [engine,browserType,width,height] of [
         }
         // Audit genuinely visible content after scrolling, not just DOM existence.
         // Reveal-on-scroll ancestors may have a valid bounding box while opacity=0.
-        for(const selector of ['#selected-content #work','#partner-creators .luen-creator-feature--editorial']){
+        for(const selector of ['#selected-content #work','#partner-creators [aria-labelledby="masubuchi-name"]','#partner-creators [aria-labelledby="ikeda-name"]']){
           const target=page.locator(selector);
           await target.scrollIntoViewIfNeeded();
           await page.waitForTimeout(650);
@@ -102,7 +102,7 @@ for(const [engine,browserType,width,height] of [
         check(jsErrors.length===0,engine+' '+width+' JS errors '+JSON.stringify(jsErrors));
         results.push({engine,width,reduce,radius:state.radius,overflow:state.overflow,gap:state.gap,partnerActions:state.actions.map(a=>Math.round(a.height)),links:state.links.length});
         if(!reduce&&width===390){
-          await page.locator('#partner-creators .luen-creator-feature--editorial').scrollIntoViewIfNeeded();
+          await page.locator('#partner-creators [aria-labelledby="masubuchi-name"]').scrollIntoViewIfNeeded();
           await page.screenshot({path:screenshots+'/'+engine+'-mobile-partner.jpg',type:'jpeg',quality:68,animations:'disabled'});
           await page.locator('#selected-content').scrollIntoViewIfNeeded();
           await page.screenshot({path:screenshots+'/'+engine+'-mobile-rails.jpg',type:'jpeg',quality:68,animations:'disabled'});

@@ -657,3 +657,24 @@ html body #selected-content #work .portfolio-card.portrait{width:clamp(190px,15.
     min-height:44px;font-size:12px;
   }
 }
+
+/* Partner roster: shared editorial cards, independently extensible. */
+html body #partner-creators .luen-creator-roster{display:grid;grid-template-columns:minmax(0,1fr);max-width:1080px;margin:0 auto;gap:0}
+html body #partner-creators .luen-creator-roster>.luen-creator-feature--editorial{width:100%;max-width:none;margin:0;box-sizing:border-box}
+html body #partner-creators .luen-creator-roster>.luen-creator-feature--editorial+.luen-creator-feature--editorial{border-top:0}
+@media(min-width:1050px){
+ html body #partner-creators .luen-creator-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+ html body #partner-creators .luen-creator-roster>.luen-creator-feature--editorial{grid-template-columns:clamp(138px,14vw,176px) minmax(0,1fr);column-gap:20px;align-items:center}
+ html body #partner-creators .luen-creator-roster>.luen-creator-feature--editorial+.luen-creator-feature--editorial{border-top:1px solid #D9CEC1}
+ html body #partner-creators .luen-creator-roster .luen-creator-feature--editorial h3{font-size:clamp(21px,2vw,29px)}
+ html body #partner-creators .luen-creator-roster .luen-creator-data{gap:8px 13px}
+ html body #partner-creators .luen-creator-roster .luen-creator-feature-actions{gap:5px 14px}
+}
+html body #partner-creators .luen-creator-feature--editorial .luen-creator-feature-media img[src*="/ikeda/"]{object-position:50% 43%}
+html body .luen-profile-ikeda .luen-profile-media img.luen-creator-portrait{object-position:50% 43%}
+html body .luen-profile-ikeda #edita-feature,html body .luen-profile-ikeda #creator-channels{scroll-margin-top:clamp(90px,10vw,120px)}
+html body .luen-profile-ikeda .luen-profile-data{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .luen-profile-ikeda .luen-profile-data>div:last-child{grid-column:auto}
+html body .luen-profile-ikeda .luen-profile-case-media{display:block;border-radius:20px;overflow:hidden;align-self:center}
+html body .luen-profile-ikeda .luen-profile-case-media img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+html body .luen-profile-ikeda .luen-profile-case-media:focus-visible{outline:2px solid #A74722;outline-offset:4px}
