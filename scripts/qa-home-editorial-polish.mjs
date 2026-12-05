@@ -89,6 +89,15 @@ for(const [engine,browserType,width,height] of [
           });
           check(visibility.visible&&visibility.rect.width>80,
             engine+' '+width+' '+(reduce?'reduced':'normal')+' scroll-reveal invisible '+selector+' '+JSON.stringify(visibility));
+          if(width<=700&&selector.startsWith('#partner-creators')){
+            const cta=await page.locator('#floatCta').evaluate(el=>({shown:el.classList.contains('show'),pointerEvents:getComputedStyle(el).pointerEvents}));
+            check(!cta.shown,engine+' '+width+' floating general inquiry CTA covers partner-specific actions '+selector+' '+JSON.stringify(cta));
+            const action=target.locator('.luen-creator-feature-actions a').last();
+            await action.scrollIntoViewIfNeeded();
+            await page.waitForTimeout(450);
+            const hit=await action.evaluate(el=>{const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;const hit=document.elementFromPoint(x,y);return {accessible:hit===el||el.contains(hit),hit:hit?.closest('a')?.id||hit?.tagName};});
+            check(hit.accessible,engine+' '+width+' creator-specific inquiry link obscured '+selector+' '+JSON.stringify(hit));
+          }
         }
         if(reduce){
           const scroll=await page.locator('#selected-content .portfolio-viewport').first().evaluate(async el=>{
