@@ -59,6 +59,7 @@ try{
     await ctx.route(/https:\/\/(www\.)?google-analytics\.com\//,route=>route.abort());
     const page=await ctx.newPage();
     page.setDefaultTimeout(8000);
+    page.setDefaultNavigationTimeout(30000);
     for(const route of routes){
       const jsErrors=[],httpErrors=[];
       const onError=e=>jsErrors.push(String(e?.message||e).slice(0,220));
@@ -69,8 +70,9 @@ try{
       };
       page.on('pageerror',onError);page.on('response',onResponse);
       const started=Date.now();
+      console.log('LUEN_SUBPAGE_START '+JSON.stringify({route,viewport:v.name}));
       try{
-        const response=await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:35000});
+        const response=await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:30000});
         await page.locator('main#top').waitFor({state:'attached',timeout:13000});
         await page.waitForTimeout(230);
         const info=await page.evaluate(()=>{
@@ -151,7 +153,7 @@ try{
           if(await cover.count()!==1)fail(route,v.name,'Expected one case hero cover image');
           else{
             const dims=await cover.evaluate(async img=>{
-              try{await img.decode();}catch{}
+              try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);}catch{}
               return {
                 width:img.getAttribute('width'),
                 height:img.getAttribute('height'),
@@ -246,7 +248,7 @@ try{
           if(await portrait.count()!==1) fail(route,v.name,'Masubuchi profile portrait missing');
           else{
             const state=await portrait.evaluate(async img=>{
-              try{await img.decode()}catch(_){}
+              try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))])}catch(_){}
               const rect=img.getBoundingClientRect();
               return {naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,displayWidth:rect.width,displayHeight:rect.height};
             });
@@ -261,9 +263,9 @@ try{
         if(route==='/'){
           const homePortrait=page.locator('.luen-creator-feature-media img.luen-creator-portrait');
           if(await homePortrait.count()!==2)fail(route,v.name,'Expected two homepage partner portraits');
-          const masuPhoto=await page.locator('[aria-labelledby="masubuchi-name"] img').evaluate(async img=>{try{await img.decode();}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
+          const masuPhoto=await page.locator('[aria-labelledby="masubuchi-name"] img').evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
           if(masuPhoto.width!==2048||masuPhoto.height!==1365||masuPhoto.fit!=='cover')fail(route,v.name,'Masubuchi new original must fill its frame: '+JSON.stringify(masuPhoto));
-          const ikedaPhoto=await page.locator('[aria-labelledby="ikeda-name"] img').evaluate(async img=>{try{await img.decode();}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
+          const ikedaPhoto=await page.locator('[aria-labelledby="ikeda-name"] img').evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
           if(ikedaPhoto.width!==1280||ikedaPhoto.height!==1280||ikedaPhoto.fit!=='cover')fail(route,v.name,'Ikeda homepage portrait must fill its frame: '+JSON.stringify(ikedaPhoto));
           const roster=await page.locator('.luen-creator-roster').evaluate(el=>({cols:getComputedStyle(el).gridTemplateColumns.split(/\s+/).filter(Boolean).length, cards:[...el.querySelectorAll('article')].map(a=>({left:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right}))}));
           if(roster.cols!==(v.width>=1050?2:1)||roster.cards.some(a=>a.left<-2||a.right>v.width+2))fail(route,v.name,'Partner roster layout: '+JSON.stringify(roster));
@@ -271,22 +273,22 @@ try{
 
         if(route==='/creators/ikeda-mako/'){
           const portrait=page.locator('.luen-profile-media img.luen-creator-portrait');
-          const loaded=await portrait.evaluate(async img=>{try{await img.decode();return img.naturalWidth===1280&&img.naturalHeight===1280;}catch{return false;}});
+          const loaded=await portrait.evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);return img.naturalWidth===1280&&img.naturalHeight===1280;}catch{return false;}});
           if(!loaded)fail(route,v.name,'Ikeda original portrait failed to decode');
           const photo=await portrait.evaluate(img=>{const r=img.getBoundingClientRect();return {width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
           if(Math.abs(photo.width/photo.height-1)>.02||photo.width>441||photo.fit!=='contain')fail(route,v.name,'Ikeda portrait enlarged or cropped: '+JSON.stringify(photo));
-          const thumb=await page.locator('.luen-profile-case-media img').evaluate(async img=>{try{await img.decode();}catch{}const r=img.getBoundingClientRect();return {naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
+          const thumb=await page.locator('.luen-profile-case-media img').evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);}catch{}const r=img.getBoundingClientRect();return {naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
           if(thumb.naturalWidth!==1280||thumb.naturalHeight!==720||Math.abs(thumb.width/thumb.height-16/9)>.025||thumb.fit!=='contain')fail(route,v.name,'EDITA thumbnail distorted or missing: '+JSON.stringify(thumb));
           if(await page.locator('.luen-profile-case-media img').getAttribute('data-edita-video')!=='HhaTgbgmhVg'||await page.locator('.luen-profile-case-media').getAttribute('href')!=='https://www.youtube.com/watch?v=HhaTgbgmhVg')fail(route,v.name,'EDITA official video and thumbnail ID mismatch');
           if(await page.locator('#creator-content-samples, a[href="#creator-content-samples"]').count()!==0||await page.locator('.luen-creator-career li').count()!==5||await page.locator('.luen-profile-hero-actions a[href="#dalsim-feature"]').innerText().then(t=>!t.startsWith('협업 사례 보기')))fail(route,v.name,'Ikeda compact editorial regression');
           const travel=page.locator('#gangneung-feature .luen-gangneung-video');
-          const covers=await page.locator('#gangneung-feature .luen-food-video-thumb img').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{try{await img.decode()}catch{}return {w:img.naturalWidth,h:img.naturalHeight};})));
+          const covers=await page.locator('#gangneung-feature .luen-food-video-thumb img').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))])}catch{}return {w:img.naturalWidth,h:img.naturalHeight};})));
           if(covers.length!==2||covers.some(x=>x.w!==1280||x.h!==720))fail(route,v.name,'Gangneung original covers missing or incorrect: '+JSON.stringify(covers));
           if(await travel.count()!==3||await page.locator('a[href="#gangneung-feature"]').count()!==1||await page.locator('#gangneung-feature a[href*="gtdc.or.kr/pub/bbsnotice/9256.do"]').count()!==1)fail(route,v.name,'Gangneung tourism references missing');
           else{const links=await travel.evaluateAll(els=>els.map(a=>a.getAttribute('href')));if(links.join('|')!=='https://www.youtube.com/watch?v=5Sen13Nu6eU|https://www.youtube.com/shorts/Q4xz-NnG-VY|https://www.youtube.com/watch?v=hZdHwmLFFN0')fail(route,v.name,'Gangneung video links mismatch');}
           if(await page.locator('#edita-feature').innerText().then(t=>!t.includes('가방 카테고리 판매 랭킹 1위를 기록했습니다.')||t.includes('실시간·데일리 랭킹은 LUEN 기존 캠페인 기록 기준입니다.')))fail(route,v.name,'EDITA ranking copy regression');
           if(await page.locator('#edita-feature .luen-ikeda-evidence a').count()!==3)fail(route,v.name,'Official EDITA sources missing');
-          const dalsim=await page.locator('.luen-dalsim-media img').evaluate(async img=>{try{await img.decode()}catch{}const r=img.getBoundingClientRect();return {loaded:img.naturalWidth>0,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
+          const dalsim=await page.locator('.luen-dalsim-media img').evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))])}catch{}const r=img.getBoundingClientRect();return {loaded:img.naturalWidth>0,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
           if(!dalsim.loaded||Math.abs(dalsim.width/dalsim.height-9/16)>.025||dalsim.fit!=='contain')fail(route,v.name,'DALSIM original reel thumbnail distortion or missing: '+JSON.stringify(dalsim));
           if(await page.locator('#dalsim-feature a[href="https://www.instagram.com/reel/DeRSMPfOzgK/"]').count()!==2||await page.locator('a[href="#dalsim-feature"]').count()!==2||await page.locator('#dalsim-feature .luen-ikeda-evidence a').count()!==2)fail(route,v.name,'DALSIM reference links missing');
           if(await page.locator('a[href="/contact/?inquiry=creator&creator=ikeda"]').count()<2)fail(route,v.name,'Ikeda inquiry links missing');
@@ -346,7 +348,7 @@ try{
           }
           const firstYoutube=ytCovers.first();
           await firstYoutube.scrollIntoViewIfNeeded();
-          await firstYoutube.evaluate(async img=>{try{await img.decode()}catch(_err){}});
+          await firstYoutube.evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))])}catch(_err){}});
           const youtubeInfo=await firstYoutube.evaluate(img=>({width:img.naturalWidth,height:img.naturalHeight,quality:img.dataset.imageQuality||'hqdefault'}));
           if(youtubeInfo.width<320||youtubeInfo.height<180)
             fail(route,v.name,'YouTube cover too small: '+JSON.stringify(youtubeInfo));
@@ -371,6 +373,8 @@ try{
         fail(route,v.name,'Navigation or interaction exception: '+String(e.message).slice(0,300));
       }finally{
         page.removeListener('pageerror',onError);page.removeListener('response',onResponse);
+        console.log('LUEN_SUBPAGE_END '+JSON.stringify({route,viewport:v.name,elapsedMs:Date.now()-started,failures:failures.length}));
+        fs.writeFileSync(path.join(screenshots,'progress.json'),JSON.stringify({pages,failures,warnings,lastRoute:route,viewport:v.name},null,2));
       }
     }
     await ctx.close();
