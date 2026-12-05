@@ -48,6 +48,33 @@ const resourceFailures=new Map();
 const fragments=new Map();
 const uniqueLinks=new Map();
 const safeName=route=>route==='/'?'home':route.slice(1,-1).replace(/\//g,'-');
+
+ // Native lazy loading may not start until after a rendering frame, and decode()
+ // can reject immediately before the image request begins. Wait for actual
+ // completion after a real viewport scroll, then decode and check exact pixels.
+async function readLazyImage(page,locator){
+  await locator.scrollIntoViewIfNeeded();
+  const handle=await locator.elementHandle();
+  let decoded=false,loadError='';
+  try{
+    await page.waitForFunction(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0,
+      handle,{timeout:12000});
+    await locator.evaluate(img=>Promise.race([
+      img.decode(),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))
+    ]));
+    decoded=true;
+  }catch(e){loadError=String(e.message).slice(0,180);}
+  finally{await handle?.dispose();}
+  return locator.evaluate((img,result)=>{
+    const r=img.getBoundingClientRect();
+    return {...result,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,
+      width:r.width,height:r.height,fit:getComputedStyle(img).objectFit,
+      complete:img.complete,src:img.currentSrc||img.src,loading:img.loading,
+      top:r.top,bottom:r.bottom,viewportHeight:window.innerHeight};
+  },{decoded,loadError});
+}
+
 try{
   for(const v of configs){
     const ctx=await browser.newContext({
@@ -266,13 +293,11 @@ try{
           const homePortrait=page.locator('.luen-creator-feature-media img.luen-creator-portrait');
           if(await homePortrait.count()!==2)fail(route,v.name,'Expected two homepage partner portraits');
           const masuPortrait=page.locator('[aria-labelledby="masubuchi-name"] img');
-          await masuPortrait.scrollIntoViewIfNeeded();
-          const masuPhoto=await masuPortrait.evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
-          if(masuPhoto.width!==2048||masuPhoto.height!==1365||masuPhoto.fit!=='cover')fail(route,v.name,'Masubuchi new original must fill its frame: '+JSON.stringify(masuPhoto));
+          const masuPhoto=await readLazyImage(page,masuPortrait);
+          if(!masuPhoto.decoded||masuPhoto.naturalWidth!==2048||masuPhoto.naturalHeight!==1365||masuPhoto.fit!=='cover')fail(route,v.name,'Masubuchi new original must fill its frame: '+JSON.stringify(masuPhoto));
           const ikedaPortrait=page.locator('[aria-labelledby="ikeda-name"] img');
-          await ikedaPortrait.scrollIntoViewIfNeeded();
-          const ikedaPhoto=await ikedaPortrait.evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
-          if(ikedaPhoto.width!==1280||ikedaPhoto.height!==1280||ikedaPhoto.fit!=='cover')fail(route,v.name,'Ikeda homepage portrait must fill its frame: '+JSON.stringify(ikedaPhoto));
+          const ikedaPhoto=await readLazyImage(page,ikedaPortrait);
+          if(!ikedaPhoto.decoded||ikedaPhoto.naturalWidth!==1280||ikedaPhoto.naturalHeight!==1280||ikedaPhoto.fit!=='cover')fail(route,v.name,'Ikeda homepage portrait must fill its frame: '+JSON.stringify(ikedaPhoto));
           const roster=await page.locator('.luen-creator-roster').evaluate(el=>({cols:getComputedStyle(el).gridTemplateColumns.split(/\s+/).filter(Boolean).length, cards:[...el.querySelectorAll('article')].map(a=>({left:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right}))}));
           if(roster.cols!==(v.width>=1050?2:1)||roster.cards.some(a=>a.left<-2||a.right>v.width+2))fail(route,v.name,'Partner roster layout: '+JSON.stringify(roster));
         }
@@ -284,9 +309,8 @@ try{
           const photo=await portrait.evaluate(img=>{const r=img.getBoundingClientRect();return {width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
           if(Math.abs(photo.width/photo.height-1)>.02||photo.width>441||photo.fit!=='contain')fail(route,v.name,'Ikeda portrait enlarged or cropped: '+JSON.stringify(photo));
           const editaThumb=page.locator('.luen-profile-case-media img');
-          await editaThumb.scrollIntoViewIfNeeded();
-          const thumb=await editaThumb.evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);}catch{}const r=img.getBoundingClientRect();return {naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
-          if(thumb.naturalWidth!==1280||thumb.naturalHeight!==720||Math.abs(thumb.width/thumb.height-16/9)>.025||thumb.fit!=='contain')fail(route,v.name,'EDITA thumbnail distorted or missing: '+JSON.stringify(thumb));
+          const thumb=await readLazyImage(page,editaThumb);
+          if(!thumb.decoded||thumb.naturalWidth!==1280||thumb.naturalHeight!==720||Math.abs(thumb.width/thumb.height-16/9)>.025||thumb.fit!=='contain')fail(route,v.name,'EDITA thumbnail distorted or missing: '+JSON.stringify(thumb));
           if(await page.locator('.luen-profile-case-media img').getAttribute('data-edita-video')!=='HhaTgbgmhVg'||await page.locator('.luen-profile-case-media').getAttribute('href')!=='https://www.youtube.com/watch?v=HhaTgbgmhVg')fail(route,v.name,'EDITA official video and thumbnail ID mismatch');
           if(await page.locator('#creator-content-samples, a[href="#creator-content-samples"]').count()!==0||await page.locator('.luen-creator-career li').count()!==5||await page.locator('.luen-profile-hero-actions a[href="#dalsim-feature"]').innerText().then(t=>!t.startsWith('협업 사례 보기')))fail(route,v.name,'Ikeda compact editorial regression');
           const travel=page.locator('#gangneung-feature .luen-gangneung-video');
@@ -296,21 +320,16 @@ try{
           // the second cover below the fold on narrow mobile screens.
           for(let i=0;i<await coverImages.count();i++){
             const coverImage=coverImages.nth(i);
-            await coverImage.scrollIntoViewIfNeeded();
-            covers.push(await coverImage.evaluate(async img=>{
-              try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))]);}catch{}
-              return {w:img.naturalWidth,h:img.naturalHeight};
-            }));
+            covers.push(await readLazyImage(page,coverImage));
           }
-          if(covers.length!==2||covers.some(x=>x.w!==1280||x.h!==720))fail(route,v.name,'Gangneung original covers missing or incorrect: '+JSON.stringify(covers));
+          if(covers.length!==2||covers.some(x=>!x.decoded||x.naturalWidth!==1280||x.naturalHeight!==720))fail(route,v.name,'Gangneung original covers missing or incorrect: '+JSON.stringify(covers));
           if(await travel.count()!==3||await page.locator('a[href="#gangneung-feature"]').count()!==1||await page.locator('#gangneung-feature a[href*="gtdc.or.kr/pub/bbsnotice/9256.do"]').count()!==1)fail(route,v.name,'Gangneung tourism references missing');
           else{const links=await travel.evaluateAll(els=>els.map(a=>a.getAttribute('href')));if(links.join('|')!=='https://www.youtube.com/watch?v=5Sen13Nu6eU|https://www.youtube.com/shorts/Q4xz-NnG-VY|https://www.youtube.com/watch?v=hZdHwmLFFN0')fail(route,v.name,'Gangneung video links mismatch');}
           if(await page.locator('#edita-feature').innerText().then(t=>!t.includes('가방 카테고리 판매 랭킹 1위를 기록했습니다.')||t.includes('실시간·데일리 랭킹은 LUEN 기존 캠페인 기록 기준입니다.')))fail(route,v.name,'EDITA ranking copy regression');
           if(await page.locator('#edita-feature .luen-ikeda-evidence a').count()!==3)fail(route,v.name,'Official EDITA sources missing');
           const dalsimThumb=page.locator('.luen-dalsim-media img');
-          await dalsimThumb.scrollIntoViewIfNeeded();
-          const dalsim=await dalsimThumb.evaluate(async img=>{try{await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Image decode timeout')),10000))])}catch{}const r=img.getBoundingClientRect();return {loaded:img.naturalWidth>0,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
-          if(!dalsim.loaded||Math.abs(dalsim.width/dalsim.height-9/16)>.025||dalsim.fit!=='contain')fail(route,v.name,'DALSIM original reel thumbnail distortion or missing: '+JSON.stringify(dalsim));
+          const dalsim=await readLazyImage(page,dalsimThumb);
+          if(!dalsim.decoded||dalsim.naturalWidth<=0||Math.abs(dalsim.width/dalsim.height-9/16)>.025||dalsim.fit!=='contain')fail(route,v.name,'DALSIM original reel thumbnail distortion or missing: '+JSON.stringify(dalsim));
           if(await page.locator('#dalsim-feature a[href="https://www.instagram.com/reel/DeRSMPfOzgK/"]').count()!==2||await page.locator('a[href="#dalsim-feature"]').count()!==2||await page.locator('#dalsim-feature .luen-ikeda-evidence a').count()!==2)fail(route,v.name,'DALSIM reference links missing');
           if(await page.locator('a[href="/contact/?inquiry=creator&creator=ikeda"]').count()<2)fail(route,v.name,'Ikeda inquiry links missing');
         }
