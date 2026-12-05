@@ -238,7 +238,7 @@ try{
               const rect=img.getBoundingClientRect();
               return {naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,displayWidth:rect.width,displayHeight:rect.height};
             });
-            if(state.naturalWidth!==640||state.naturalHeight!==1136)
+            if(state.naturalWidth!==2048||state.naturalHeight!==1365)
               fail(route,v.name,'Profile portrait original photo dimensions invalid: '+JSON.stringify(state));
             const aspect=state.displayWidth/state.displayHeight;
             if(Math.abs(aspect-3/4)>.025)
@@ -249,6 +249,8 @@ try{
         if(route==='/'){
           const homePortrait=page.locator('.luen-creator-feature-media img.luen-creator-portrait');
           if(await homePortrait.count()!==2)fail(route,v.name,'Expected two homepage partner portraits');
+          const masuPhoto=await page.locator('[aria-labelledby="masubuchi-name"] img').evaluate(async img=>{try{await img.decode();}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
+          if(masuPhoto.width!==2048||masuPhoto.height!==1365||masuPhoto.fit!=='cover')fail(route,v.name,'Masubuchi new original must fill its frame: '+JSON.stringify(masuPhoto));
           const ikedaPhoto=await page.locator('[aria-labelledby="ikeda-name"] img').evaluate(async img=>{try{await img.decode();}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
           if(ikedaPhoto.width!==1280||ikedaPhoto.height!==1280||ikedaPhoto.fit!=='cover')fail(route,v.name,'Ikeda homepage portrait must fill its frame: '+JSON.stringify(ikedaPhoto));
           const roster=await page.locator('.luen-creator-roster').evaluate(el=>({cols:getComputedStyle(el).gridTemplateColumns.split(/\s+/).filter(Boolean).length, cards:[...el.querySelectorAll('article')].map(a=>({left:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right}))}));

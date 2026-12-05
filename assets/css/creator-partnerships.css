@@ -716,3 +716,8 @@ html body .luen-creator-sample strong{display:block;margin-top:12px;font-size:15
 html body .luen-creator-sample small{display:block;margin-top:4px;font-size:13px;line-height:1.65;color:#68594D;word-break:keep-all}
 html body .luen-creator-sample:focus-visible,html body .luen-creator-career a:focus-visible{outline:2px solid #A74722;outline-offset:4px}
 @media(max-width:767px){html body .luen-creator-story{grid-template-columns:minmax(0,1fr);gap:23px}html body .luen-creator-sample-grid{grid-template-columns:minmax(0,1fr);gap:22px}html body .luen-creator-story p{font-size:14px}}
+
+/* Use the supplied landscape original with a centered crop; preserve face and dish. */
+html body #partner-creators [aria-labelledby="masubuchi-name"] .luen-creator-feature-media img.luen-creator-portrait{object-fit:cover;object-position:49% center;transform:none}
+html body #partner-creators [aria-labelledby="masubuchi-name"] .luen-creator-feature-media:hover img.luen-creator-portrait{transform:none}
+html body .luen-profile-media img[src*="masubuchi-steamer-profile.webp"]{object-fit:cover;object-position:49% center}

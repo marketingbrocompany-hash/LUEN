@@ -286,7 +286,7 @@ const checks=[
   ['warm partner-strip override',home.includes('section.brand-wall{background:#EEE6DA!important}')],
   ['curated partner approach visible',home.includes('id="why-luen"')&&home.includes('CREATIVE DIRECTION')],
   ['featured partner editorial strip keeps portrait and both CTAs without the old oversized card',(()=>{
-    const portrait='masubuchi-icecream-profile.avif';
+    const portrait='masubuchi-steamer-profile.webp';
     const styles=fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8');
     return home.includes('luen-partner-creators--editorial')
       &&home.includes('luen-creator-feature--editorial')
@@ -362,7 +362,7 @@ const checks=[
   ['Masubuchi supplied portrait is used only for creator profile and featured partner',(()=>{
     const creator=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');
     const homepage=fs.readFileSync(path.join(root,'index.html'),'utf8');
-    const portrait='assets/images/creators/masubuchi/masubuchi-icecream-profile.avif';
+    const portrait='assets/images/creators/masubuchi/masubuchi-steamer-profile.webp';
     return fs.existsSync(path.join(root,portrait))
       &&fs.statSync(path.join(root,portrait)).size>6000
       &&creator.includes('class="luen-creator-portrait" src="/'+portrait+'"')
@@ -378,7 +378,7 @@ const checks=[
       &&!creator.includes('위 영상 8편은 LUEN이 직접 진행한 한국 F&amp;B 협업입니다.')
       &&creator.includes('masubuchi-bibigo-instagram-full.avif')
       &&creator.includes('원본 릴스 보기 ↗')
-      &&creator.includes('masubuchi-icecream-profile.avif')
+      &&creator.includes('masubuchi-steamer-profile.webp')
       &&(creator.match(/class="luen-food-video-card"/g)||[]).length===8;
   })()],
   ['Masubuchi preferred introduction, approximate audience counts and concise bibigo copy',(()=>{
