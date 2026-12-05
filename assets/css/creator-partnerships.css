@@ -670,11 +670,31 @@ html body #partner-creators .luen-creator-roster>.luen-creator-feature--editoria
  html body #partner-creators .luen-creator-roster .luen-creator-data{gap:8px 13px}
  html body #partner-creators .luen-creator-roster .luen-creator-feature-actions{gap:5px 14px}
 }
-html body #partner-creators .luen-creator-feature--editorial .luen-creator-feature-media img[src*="/ikeda/"]{object-position:50% 43%}
-html body .luen-profile-ikeda .luen-profile-media img.luen-creator-portrait{object-position:50% 43%}
+/* Fit the supplied square portrait within the same portrait frame; no synthetic image extension. */
+html body #partner-creators .luen-creator-feature--editorial[aria-labelledby="ikeda-name"] .luen-creator-feature-media{background:#E5D7C8}
+html body #partner-creators .luen-creator-feature--editorial[aria-labelledby="ikeda-name"] .luen-creator-feature-media img.luen-creator-portrait{object-fit:contain;object-position:center;transform:none}
+html body #partner-creators .luen-creator-feature--editorial[aria-labelledby="ikeda-name"] .luen-creator-feature-media:hover img.luen-creator-portrait{transform:none}
+/* Ikeda's supplied 1280px square original is displayed at its native ratio.
+   Keep the feature compact instead of forcing Masubuchi's 3:4 portrait crop. */
+html body.luen-profile-ikeda .luen-profile-hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(28px,5vw,64px);max-width:1120px}
+html body.luen-profile-ikeda .luen-profile-media:has(img.luen-creator-portrait){width:min(100%,440px);max-width:100%;height:auto;aspect-ratio:1/1;justify-self:center;align-self:center}
+html body.luen-profile-ikeda .luen-profile-media img.luen-creator-portrait{display:block;position:static;width:100%;height:auto;max-width:100%;aspect-ratio:1/1;object-fit:contain;object-position:center}
+@media(max-width:767px){
+ html body.luen-profile-ikeda .luen-profile-hero-grid{grid-template-columns:minmax(0,1fr)}
+ html body.luen-profile-ikeda .luen-profile-media:has(img.luen-creator-portrait){width:min(100%,360px)}
+}
 html body .luen-profile-ikeda #edita-feature,html body .luen-profile-ikeda #creator-channels{scroll-margin-top:clamp(90px,10vw,120px)}
 html body .luen-profile-ikeda .luen-profile-data{grid-template-columns:repeat(2,minmax(0,1fr))}
 html body .luen-profile-ikeda .luen-profile-data>div:last-child{grid-column:auto}
-html body .luen-profile-ikeda .luen-profile-case-media{display:block;border-radius:20px;overflow:hidden;align-self:center}
-html body .luen-profile-ikeda .luen-profile-case-media img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
-html body .luen-profile-ikeda .luen-profile-case-media:focus-visible{outline:2px solid #A74722;outline-offset:4px}
+html body.luen-profile-ikeda #edita-feature .luen-profile-columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+html body.luen-profile-ikeda .luen-profile-case-media{display:block;position:relative;width:100%;max-width:560px;height:auto;min-height:0;aspect-ratio:16/9;border-radius:18px;overflow:hidden;align-self:start;justify-self:center;background:#E5D7C8}
+html body.luen-profile-ikeda .luen-profile-case-media img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;aspect-ratio:16/9;object-fit:contain;object-position:center}
+html body.luen-profile-ikeda .luen-ikeda-evidence{display:grid;gap:7px;border-top:1px solid #D8CFC3;margin-top:22px;padding-top:15px}
+html body.luen-profile-ikeda .luen-ikeda-evidence>span{font:700 10px/1.5 "Inter",sans-serif;letter-spacing:.09em;color:#806F63}
+html body.luen-profile-ikeda .luen-ikeda-evidence>a{display:block;width:fit-content;max-width:100%;font-size:12px;line-height:1.6;color:#68594D;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+html body.luen-profile-ikeda .luen-ikeda-evidence>a:hover{color:#A74722}
+@media(max-width:767px){
+ html body.luen-profile-ikeda #edita-feature .luen-profile-columns{grid-template-columns:minmax(0,1fr);gap:24px}
+ html body.luen-profile-ikeda .luen-profile-case-media{border-radius:14px}
+}
+html body.luen-profile-ikeda .luen-profile-case-media:focus-visible{outline:2px solid #A74722;outline-offset:4px}
