@@ -345,7 +345,7 @@ try{
           const clipLinks=await clips.evaluateAll(els=>els.map(el=>({href:el.getAttribute('href'),image:el.querySelector('img')?.getAttribute('src')})));
           const expectedClips=['jIB9cdgAxks','zfy51E9wtHc'];
           if(clipLinks.length!==2||clipLinks.some((x,i)=>x.href!=='https://www.youtube.com/watch?v='+expectedClips[i]||x.image!=='https://i.ytimg.com/vi/'+expectedClips[i]+'/hqdefault.jpg'))fail(route,v.name,'Official TV CHOSUN clip links or covers mismatch');
-          if(await page.locator('.luen-creator-career a[href="#korea-media-appearances"]').count()!==1||!(await mediaSection.innerText()).includes('별도의 미디어 출연 이력'))fail(route,v.name,'Korean TV appearance attribution missing');
+          if(await page.locator('.luen-creator-career a[href="#korea-media-appearances"]').count()!==1||await mediaSection.locator('h2').innerText()!=='한국과 일본을 넘나드는 방송 활동'||(await mediaSection.innerText()).includes('별도의 미디어 출연 이력'))fail(route,v.name,'Korean TV appearance section or requested copy mismatch');
           if(await page.locator('main').innerText().then(t=>t.includes('상해기')))fail(route,v.name,'Excluded collaboration must not appear');
           const reelGrid=page.locator('.luen-food-video-grid--short');
           const layout=await reelGrid.evaluate(grid=>{
