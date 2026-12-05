@@ -132,7 +132,7 @@
         <p>정리수납 전문가로서의 경험을 살려 세탁이 가능한 14포켓 숄더백의 디자인 전반을 감수했습니다. 공동 개발한 상품은 2024년 8월 10일 일본 라쿠텐에서 출시되었습니다.</p>
         <div class="luen-profile-data"><div><span>RAKUTEN / REALTIME</span><strong>1위</strong></div><div><span>RAKUTEN / DAILY</span><strong>1위</strong></div></div>
         <p>실시간·데일리 랭킹은 LUEN 기존 캠페인 기록 기준입니다. 이케다 마코 공식 블로그는 출시 첫날과 재판매 이후 가방 카테고리 1위를 기록했다고 발표했습니다.</p>
-        <div class="luen-profile-hero-actions"><a class="luen-creator-primary" href="/cases/ikeda-edita/">캠페인 상세 사례 보기 <span aria-hidden="true">↗</span></a><a class="luen-creator-secondary" href="https://www.youtube.com/watch?v=HhaTgbgmhVg" target="_blank" rel="noopener noreferrer">관련 협업 콘텐츠 보기 <span aria-hidden="true">↗</span></a></div>
+        <div class="luen-profile-hero-actions"><a class="luen-creator-primary" href="/cases/ikeda-edita/">캠페인 상세 사례 보기 <span aria-hidden="true">↗</span></a><a class="luen-creator-secondary" href="https://www.youtube.com/watch?v=HhaTgbgmhVg" target="_blank" rel="noopener noreferrer">공식 협업 영상 보기 <span aria-hidden="true">↗</span></a></div>
         <div class="luen-ikeda-evidence" aria-label="EDITA 공식 확인 자료">
           <span>OFFICIAL SOURCES</span>
           <a href="https://prtimes.jp/main/html/rd/p/000000018.000073953.html" target="_blank" rel="noopener noreferrer">PR TIMES · 상품 출시 보도자료 <span aria-hidden="true">↗</span></a>
@@ -140,7 +140,7 @@
           <a href="https://item.rakuten.co.jp/grangy/edt-172/" target="_blank" rel="noopener noreferrer">라쿠텐 EDITA 공식 상품 페이지 <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <a class="luen-profile-case-media" href="https://www.youtube.com/watch?v=HhaTgbgmhVg" target="_blank" rel="noopener noreferrer" aria-label="이케다 마코 EDITA 협업 영상 YouTube에서 보기 (새 창)"><img src="/assets/images/cases/japan-beauty-creator-marketing-case-01.webp" width="1280" height="720" alt="이케다 마코 EDITA 캠페인 영상 썸네일" loading="lazy" decoding="async"/></a>
+      <a class="luen-profile-case-media" href="https://www.youtube.com/watch?v=HhaTgbgmhVg" target="_blank" rel="noopener noreferrer" aria-label="이케다 마코 EDITA 협업 영상 YouTube에서 보기 (새 창)"><img src="https://i.ytimg.com/vi/HhaTgbgmhVg/mqdefault.jpg" data-edita-video="HhaTgbgmhVg" width="320" height="180" alt="이케다 마코와 EDITA 14포켓 숄더백 공식 협업 영상 썸네일" loading="lazy" decoding="async"/><span data-edita-fallback hidden style="position:absolute;inset:0;place-content:center;text-align:center;padding:20px;color:#4D4038">이케다 마코 × EDITA<br/>공식 협업 영상 보기 ↗</span></a>
     </div>
   </div></section>
   <section class="luen-profile-section luen-profile-brand-fit" id="brand-fit" aria-labelledby="creator-brand-fit-title"><div class="container">
@@ -170,5 +170,18 @@
 
 <script src="/assets/js/site.js?v=20260930-13"></script>
 <script src="/assets/js/site-core.js?v=20261017-2"></script>
+<script>
+(function(){
+  const img=document.querySelector('img[data-edita-video="HhaTgbgmhVg"]');
+  if(!img)return;
+  const link=img.closest('a');
+  function fallback(){img.hidden=true;img.style.display='none';if(link){link.style.display='grid';link.style.placeItems='center';link.style.minHeight='100px';}const label=link&&link.querySelector('[data-edita-fallback]');if(label)label.hidden=false;}
+  img.addEventListener('error',fallback,{once:true});
+  if(img.complete&&!img.naturalWidth)fallback();
+  const probe=new Image();
+  probe.onload=function(){if(probe.naturalWidth>=1000&&probe.naturalHeight>=560&&Math.abs(probe.naturalWidth/probe.naturalHeight-16/9)<.03){img.hidden=false;img.style.removeProperty('display');img.src=probe.src;const label=link&&link.querySelector('[data-edita-fallback]');if(label)label.hidden=true;}};
+  probe.src='https://i.ytimg.com/vi/HhaTgbgmhVg/maxresdefault.jpg';
+})();
+</script>
 </body>
 </html>
