@@ -733,13 +733,14 @@ html body.luen-profile-ikeda .luen-dalsim-note{font-size:12px;line-height:1.7}
 html body .luen-edita-play{z-index:2;pointer-events:none}
 html body a:hover>.luen-edita-play,html body a:focus-visible>.luen-edita-play{background:#F5F3EE;color:#A74722}
 
-/* Compact tourism references use the existing neutral editorial style. */
+/* Gangneung uses shared video-card styling, with a compact additional Shorts link. */
 html body.luen-profile-ikeda #gangneung-feature{scroll-margin-top:clamp(90px,10vw,120px)}
-html body.luen-profile-ikeda .luen-gangneung-videos{display:grid;gap:14px;min-width:0;align-self:center}
-html body.luen-profile-ikeda .luen-gangneung-video{display:flex;align-items:center;gap:16px;padding:clamp(16px,2vw,24px);border:1px solid #DDD2C5;border-radius:16px;color:#29231F;text-decoration:none;min-width:0;background:#F0E8DD}
-html body.luen-profile-ikeda .luen-gangneung-video>span:last-child{display:grid;gap:6px;min-width:0}
-html body.luen-profile-ikeda .luen-gangneung-video small{font:700 10px/1.5 "Inter",sans-serif;color:#806F63;letter-spacing:.06em}
-html body.luen-profile-ikeda .luen-gangneung-video strong{font-size:clamp(15px,1.4vw,19px);word-break:keep-all;line-height:1.45}
-html body.luen-profile-ikeda .luen-gangneung-video>span:last-child>span{font-size:13px;color:#A74722}
-html body.luen-profile-ikeda .luen-gangneung-video-mark{flex:0 0 46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#F5F3EE;color:#B4532E;font-size:16px}
-html body.luen-profile-ikeda .luen-gangneung-video:hover,html body.luen-profile-ikeda .luen-gangneung-video:focus-visible{border-color:#A74722}
+html body.luen-profile-ikeda .luen-gangneung-videos{display:grid;gap:20px;min-width:0;align-self:start}
+html body.luen-profile-ikeda .luen-gangneung-videos .luen-food-video-thumb{display:block;position:relative;aspect-ratio:16/9;overflow:hidden}
+html body.luen-profile-ikeda .luen-gangneung-videos .luen-food-video-thumb img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+html body.luen-profile-ikeda .luen-gangneung-text-link{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #DDD2C5;border-radius:16px;color:#29231F;text-decoration:none;min-width:0}
+html body.luen-profile-ikeda .luen-gangneung-text-link>span:last-child{display:grid;gap:6px;min-width:0}
+html body.luen-profile-ikeda .luen-gangneung-text-link small{font:700 10px/1.5 "Inter",sans-serif;color:#806F63}
+html body.luen-profile-ikeda .luen-gangneung-text-link strong{font-size:15px;word-break:keep-all}
+html body.luen-profile-ikeda .luen-gangneung-text-link>span:last-child>span{font-size:13px;color:#A74722}
+html body.luen-profile-ikeda .luen-gangneung-video-mark{flex:0 0 46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#F0E8DD;color:#B4532E;font-size:16px}
