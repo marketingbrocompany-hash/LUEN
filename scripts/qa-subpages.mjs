@@ -250,7 +250,7 @@ try{
           const homePortrait=page.locator('.luen-creator-feature-media img.luen-creator-portrait');
           if(await homePortrait.count()!==2)fail(route,v.name,'Expected two homepage partner portraits');
           const ikedaPhoto=await page.locator('[aria-labelledby="ikeda-name"] img').evaluate(async img=>{try{await img.decode();}catch{}return {width:img.naturalWidth,height:img.naturalHeight,fit:getComputedStyle(img).objectFit};});
-          if(ikedaPhoto.width!==1280||ikedaPhoto.height!==1280||ikedaPhoto.fit!=='contain')fail(route,v.name,'Ikeda homepage portrait unexpectedly cropped or missing: '+JSON.stringify(ikedaPhoto));
+          if(ikedaPhoto.width!==1280||ikedaPhoto.height!==1280||ikedaPhoto.fit!=='cover')fail(route,v.name,'Ikeda homepage portrait must fill its frame: '+JSON.stringify(ikedaPhoto));
           const roster=await page.locator('.luen-creator-roster').evaluate(el=>({cols:getComputedStyle(el).gridTemplateColumns.split(/\s+/).filter(Boolean).length, cards:[...el.querySelectorAll('article')].map(a=>({left:a.getBoundingClientRect().left,right:a.getBoundingClientRect().right}))}));
           if(roster.cols!==(v.width>=1050?2:1)||roster.cards.some(a=>a.left<-2||a.right>v.width+2))fail(route,v.name,'Partner roster layout: '+JSON.stringify(roster));
         }
@@ -263,12 +263,14 @@ try{
           if(Math.abs(photo.width/photo.height-1)>.02||photo.width>441||photo.fit!=='contain')fail(route,v.name,'Ikeda portrait enlarged or cropped: '+JSON.stringify(photo));
           const thumb=await page.locator('.luen-profile-case-media img').evaluate(async img=>{try{await img.decode();}catch{}const r=img.getBoundingClientRect();return {naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
           if(!thumb.naturalWidth||Math.abs(thumb.width/thumb.height-16/9)>.025||thumb.fit!=='contain')fail(route,v.name,'EDITA thumbnail distorted or missing: '+JSON.stringify(thumb));
+          if(await page.locator('.luen-creator-sample').count()!==3||await page.locator('.luen-creator-career li').count()!==5)fail(route,v.name,'Ikeda creator editorial missing');
           if(await page.locator('.luen-ikeda-evidence a').count()!==3)fail(route,v.name,'Official EDITA sources missing');
           if(await page.locator('a[href="/contact/?inquiry=creator&creator=ikeda"]').count()<2)fail(route,v.name,'Ikeda inquiry links missing');
         }
         // Featured creator: load each local Instagram cover to catch missing assets,
         // and check the YouTube cover baseline without assuming every upload has maxres.
         if(route==='/creators/masubuchi-sachiyo/'){
+          if(await page.locator('.luen-creator-career li').count()!==4)fail(route,v.name,'Masubuchi career evidence missing');
           const reelGrid=page.locator('.luen-food-video-grid--short');
           const layout=await reelGrid.evaluate(grid=>{
             const cards=[...grid.querySelectorAll('.luen-food-video-card')];
@@ -326,7 +328,7 @@ try{
             fail(route,v.name,'YouTube cover too small: '+JSON.stringify(youtubeInfo));
         }
         // Screenshot first-fold of all core pages, plus critical detail pages.
-        if(v.name!=='mobile-narrow' && (routes.indexOf(route)<13 || route==='/contact/'||route==='/project-guide/'||route==='/creators/masubuchi-sachiyo/')){
+        if(v.name!=='mobile-narrow' && (routes.indexOf(route)<13 || route==='/contact/'||route==='/project-guide/'||route==='/creators/masubuchi-sachiyo/'||route==='/creators/ikeda-mako/')){
           const name=safeName(route)+'-'+v.name+'.jpg';
           await page.screenshot({path:path.join(screenshots,name),type:'jpeg',quality:69,animations:'disabled',timeout:16000});
         }
