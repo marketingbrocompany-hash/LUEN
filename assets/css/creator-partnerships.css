@@ -701,21 +701,14 @@ html body.luen-profile-ikeda .luen-profile-case-media:focus-visible{outline:2px 
 
 /* Shared creator editorial: career proof and audience relationship. */
 html body .luen-creator-story{margin-top:clamp(24px,4vw,42px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,60px);align-items:start}
-html body .luen-creator-story h3,html body .luen-creator-samples h3{font-size:clamp(18px,2vw,25px);line-height:1.45;letter-spacing:-.035em;margin:0 0 12px;word-break:keep-all}
+html body .luen-creator-story h3{font-size:clamp(18px,2vw,25px);line-height:1.45;letter-spacing:-.035em;margin:0 0 12px;word-break:keep-all}
 html body .luen-creator-story p{font-size:15px;line-height:1.85;word-break:keep-all;margin:0 0 13px;color:#68594D}
 html body .luen-creator-career{list-style:none;margin:0;padding:0}
 html body .luen-creator-career li{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr);gap:12px;padding:13px 0;border-top:1px solid #D8CFC3;align-items:baseline}
 html body .luen-creator-career li>span{font:700 11px/1.6 "Inter",sans-serif;color:#A74722}
 html body .luen-creator-career li a{color:#4D4038;font-size:14px;line-height:1.65;word-break:keep-all;text-decoration:underline;text-underline-offset:3px}
-html body .luen-creator-samples{margin-top:clamp(28px,5vw,48px)}
-html body .luen-creator-sample-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-html body .luen-creator-sample{display:block;min-width:0;color:#2A2521;text-decoration:none}
-html body .luen-creator-sample-media{display:block;position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#E5D7C8}
-html body .luen-creator-sample-media img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-html body .luen-creator-sample strong{display:block;margin-top:12px;font-size:15px;line-height:1.55;word-break:keep-all}
-html body .luen-creator-sample small{display:block;margin-top:4px;font-size:13px;line-height:1.65;color:#68594D;word-break:keep-all}
-html body .luen-creator-sample:focus-visible,html body .luen-creator-career a:focus-visible{outline:2px solid #A74722;outline-offset:4px}
-@media(max-width:767px){html body .luen-creator-story{grid-template-columns:minmax(0,1fr);gap:23px}html body .luen-creator-sample-grid{grid-template-columns:minmax(0,1fr);gap:22px}html body .luen-creator-story p{font-size:14px}}
+html body .luen-creator-career a:focus-visible{outline:2px solid #A74722;outline-offset:4px}
+@media(max-width:767px){html body .luen-creator-story{grid-template-columns:minmax(0,1fr);gap:23px}html body .luen-creator-story p{font-size:14px}}
 
 /* Use the supplied landscape original with a centered crop; preserve face and dish. */
 html body #partner-creators [aria-labelledby="masubuchi-name"] .luen-creator-feature-media img.luen-creator-portrait{object-fit:cover;object-position:49% center;transform:none}

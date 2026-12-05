@@ -265,7 +265,7 @@ try{
           if(Math.abs(photo.width/photo.height-1)>.02||photo.width>441||photo.fit!=='contain')fail(route,v.name,'Ikeda portrait enlarged or cropped: '+JSON.stringify(photo));
           const thumb=await page.locator('.luen-profile-case-media img').evaluate(async img=>{try{await img.decode();}catch{}const r=img.getBoundingClientRect();return {naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
           if(!thumb.naturalWidth||Math.abs(thumb.width/thumb.height-16/9)>.025||thumb.fit!=='contain')fail(route,v.name,'EDITA thumbnail distorted or missing: '+JSON.stringify(thumb));
-          if(await page.locator('.luen-creator-sample').count()!==3||await page.locator('.luen-creator-career li').count()!==5)fail(route,v.name,'Ikeda creator editorial missing');
+          if(await page.locator('#creator-content-samples, a[href="#creator-content-samples"]').count()!==0||await page.locator('.luen-creator-career li').count()!==5||await page.locator('.luen-profile-hero-actions a[href="#edita-feature"]').innerText().then(t=>!t.startsWith('협업 사례 보기')))fail(route,v.name,'Ikeda compact editorial regression');
           if(await page.locator('.luen-ikeda-evidence a').count()!==3)fail(route,v.name,'Official EDITA sources missing');
           if(await page.locator('a[href="/contact/?inquiry=creator&creator=ikeda"]').count()<2)fail(route,v.name,'Ikeda inquiry links missing');
         }
