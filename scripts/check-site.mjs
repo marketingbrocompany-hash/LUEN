@@ -140,6 +140,11 @@ const checks=[
     core.includes('Math.max(1,Math.ceil(viewport.clientWidth/baseWidth))')
     &&core.includes("img.loading='lazy'")
     &&core.includes("loopControllers.set(viewport,{raf:0,visible:false,track})")],
+  ['mobile floating inquiry CTA stays out of partner roster',
+    core.includes("const partnerSection=document.getElementById('partner-creators')")
+    &&core.includes("window.matchMedia('(max-width: 700px)').matches")
+    &&core.includes('partnerRect.top<window.innerHeight&&partnerRect.bottom>0')
+    &&core.includes('&&!partnerVisible')],
   ['all shared pages load updated mobile CSS and JS',
     designedPages.length>=20
     &&designedPages.every(filename=>{
@@ -149,7 +154,7 @@ const checks=[
         ? 'luen-v3.css?v=20261103-hero-rhythm'
         : 'luen-v3.css?v=20261017-8')
         &&(isHomepage
-          ? content.includes('site-core.js?v=20261103-cta-visibility')
+          ? content.includes('site-core.js?v=20261205-partner-cta-visibility')
           : /site-core\.js\?v=\d{8}-\d+/.test(content));
     })],
   ['LUEN wordmark has accessible dark contrast on ivory navigation and footer',
