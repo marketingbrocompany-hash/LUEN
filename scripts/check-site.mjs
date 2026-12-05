@@ -383,13 +383,14 @@ const checks=[
   })()],
   ['Masubuchi requested captions removed while original media stays',(()=>{
     const creator=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');
+    const gallery=creator.match(/<section\b[^>]*\bid="korea-food-content"[^>]*>[\s\S]*?<\/section>/)?.[0]||'';
     return !creator.includes('SELECTED CAMPAIGN / bibigo — 기존 캠페인 콘텐츠 이미지')
       &&!creator.includes('Instagram Reels 화면 캡처 · 292.5만 조회')
       &&!creator.includes('위 영상 8편은 LUEN이 직접 진행한 한국 F&amp;B 협업입니다.')
       &&creator.includes('masubuchi-bibigo-instagram-full.avif')
       &&creator.includes('원본 릴스 보기 ↗')
       &&creator.includes('masubuchi-steamer-profile.webp')
-      &&(creator.match(/class="luen-food-video-card"/g)||[]).length===8;
+      &&(gallery.match(/class="luen-food-video-card"/g)||[]).length===8;
   })()],
   ['Masubuchi preferred introduction, approximate audience counts and concise bibigo copy',(()=>{
     const creator=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');
@@ -411,14 +412,15 @@ const checks=[
   ['creator profile included in sitemap',fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com/creators/masubuchi-sachiyo/')],
   ['Masubuchi LUEN F&B gallery includes 8 originals, 4 Instagram Reels, and no removed Shorts',(()=>{
     const creator=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');
+    const gallery=creator.match(/<section\b[^>]*\bid="korea-food-content"[^>]*>[\s\S]*?<\/section>/)?.[0]||'';
     return creator.includes('id="korea-food-content"')
       &&['n-u1DvcEtoc','_AdGQ49Oc5Y','DWn-bFBARLT','ntho1xxBfW0','Jwtgq2v_2hc','Dc5tHpyhAbX','Ddi5Yc6h_Zu','DaM3mwqhQSI'].every(id=>creator.includes(id))
       &&!creator.includes('NYlAk6xwFcE')
       &&!creator.includes('YOUTUBE SHORTS')
-      &&(creator.match(/class="luen-food-video-card"/g)||[]).length===8
-      &&(creator.match(/class="luen-food-video-copy"/g)||[]).length===8
-      &&![...creator.matchAll(/<span class="luen-food-video-copy">([\s\S]*?)<\/span>/g)].some(m=>m[1].includes("<strong>"))
-      &&(creator.match(/<a class="luen-food-video-card" href="https:\/\/www.instagram.com\/reel\//g)||[]).length===4
+      &&(gallery.match(/class="luen-food-video-card"/g)||[]).length===8
+      &&(gallery.match(/class="luen-food-video-copy"/g)||[]).length===8
+      &&![...gallery.matchAll(/<span class="luen-food-video-copy">([\s\S]*?)<\/span>/g)].some(m=>m[1].includes("<strong>"))
+      &&(gallery.match(/<a class="luen-food-video-card" href="https:\/\/www.instagram.com\/reel\//g)||[]).length===4
       &&!creator.includes('위 영상 8편은 LUEN이 직접 진행한 한국 F&amp;B 협업입니다.')
       &&!creator.includes('<iframe')
       &&['DWn-bFBARLT','Dc5tHpyhAbX','Ddi5Yc6h_Zu','DaM3mwqhQSI'].every(id=>creator.includes('/assets/images/creators/masubuchi/'+id+'.jpg'))
