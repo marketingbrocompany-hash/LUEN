@@ -10,10 +10,10 @@ for(const link of matches){const url=new URL(link);if(url.searchParams.get('text
 if(html.includes('family=Inter:wght@400..800&family=Noto+Sans+JP'))failures.push('Legacy shared full-CJK stylesheet still included');
 if(!html.includes('family=Inter:wght@400..800&display=swap'))failures.push('Inter missing');
 if(japanese.length!==22)failures.push('Expected 22 production JP characters, observed '+japanese.length);
-// Only unchanged partner typography is compared geometrically to main. The case index
-// intentionally uses a different font scale and line wrapping from the old hero/cards.
+// Compare unchanged partner copy, family, weight and glyph metrics at the same
+// reference size. The two-column roster intentionally changes rendered heading size.
 const texts=['#masubuchi-name [lang="ja"]'];
-const redesignedCases=['#case-herahera h3','#case-ikeda h3','#case-yuki h3','#case-masubuchi h3'];
+const redesignedCases=['#case-herahera h3','#case-ikeda h3','#case-yuki h3','#case-masubuchi h3','#ikeda-name'];
 for(const [engine,browserType,width] of [['chromium',chromium,390],['webkit',webkit,390],['chromium',chromium,1440]]){
   const browser=await browserType.launch({headless:true});
   try{
@@ -28,6 +28,7 @@ for(const [engine,browserType,width] of [['chromium',chromium,390],['webkit',web
       await page.locator('#cases').scrollIntoViewIfNeeded();
       await page.evaluate(async glyphs=>{
         await document.fonts.load('600 26px "Noto Sans JP"',glyphs);
+        await document.fonts.load('700 37px "Noto Sans JP"',glyphs);
         await document.fonts.ready;
       },japanese);
       const metrics=await page.evaluate(selectors=>selectors.map(selector=>{
@@ -36,7 +37,9 @@ for(const [engine,browserType,width] of [['chromium',chromium,390],['webkit',web
         const style=getComputedStyle(el);
         const canvas=document.createElement('canvas');
         const ctx=canvas.getContext('2d');
-        ctx.font=style.font;
+        // Use the same size for the control and candidate; do not confuse a layout
+        // font-size change with a font-subset regression.
+        ctx.font=`${style.fontWeight} 37px ${style.fontFamily}`;
         return {selector,text:el.textContent.trim(),family:style.fontFamily,weight:style.fontWeight,
           fontSize:style.fontSize,measuredWidth:ctx.measureText(el.textContent.trim()).width,
           rectWidth:el.getBoundingClientRect().width,rectHeight:el.getBoundingClientRect().height};
@@ -58,8 +61,8 @@ for(const [engine,browserType,width] of [['chromium',chromium,390],['webkit',web
         failures.push(engine+' '+width+' copy/font family changed '+texts[i]);
       const widthChange=Math.abs(a.measuredWidth-b.measuredWidth);
       const tolerance=Math.max(2,a.measuredWidth*.012);
-      // Preserve strict Japanese glyph-width and font-family regression checks.
-      // Line-box height can change with the updated editorial layout and is not a glyph defect.
+      // Preserve the original glyph-width tolerance at an identical font size.
+      // Actual card font size and wrapping are covered by the editorial layout QA.
       if(widthChange>tolerance)
         failures.push(engine+' '+width+' glyph width changed '+texts[i]+' '+JSON.stringify({control:a,optimized:b}));
     }

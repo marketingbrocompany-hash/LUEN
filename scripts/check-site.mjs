@@ -140,6 +140,11 @@ const checks=[
     core.includes('Math.max(1,Math.ceil(viewport.clientWidth/baseWidth))')
     &&core.includes("img.loading='lazy'")
     &&core.includes("loopControllers.set(viewport,{raf:0,visible:false,track})")],
+  ['mobile floating inquiry CTA stays out of partner roster',
+    core.includes("const partnerSection=document.getElementById('partner-creators')")
+    &&core.includes("window.matchMedia('(max-width: 700px)').matches")
+    &&core.includes('partnerRect.top<window.innerHeight&&partnerRect.bottom>0')
+    &&core.includes('&&!partnerVisible')],
   ['all shared pages load updated mobile CSS and JS',
     designedPages.length>=20
     &&designedPages.every(filename=>{
@@ -149,7 +154,7 @@ const checks=[
         ? 'luen-v3.css?v=20261103-hero-rhythm'
         : 'luen-v3.css?v=20261017-8')
         &&(isHomepage
-          ? content.includes('site-core.js?v=20261103-cta-visibility')
+          ? content.includes('site-core.js?v=20261205-partner-cta-visibility')
           : /site-core\.js\?v=\d{8}-\d+/.test(content));
     })],
   ['LUEN wordmark has accessible dark contrast on ivory navigation and footer',
@@ -286,7 +291,7 @@ const checks=[
   ['warm partner-strip override',home.includes('section.brand-wall{background:#EEE6DA!important}')],
   ['curated partner approach visible',home.includes('id="why-luen"')&&home.includes('CREATIVE DIRECTION')],
   ['featured partner editorial strip keeps portrait and both CTAs without the old oversized card',(()=>{
-    const portrait='masubuchi-icecream-profile.avif';
+    const portrait='masubuchi-steamer-profile.webp';
     const styles=fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8');
     return home.includes('luen-partner-creators--editorial')
       &&home.includes('luen-creator-feature--editorial')
@@ -319,6 +324,14 @@ const checks=[
       &&fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8')
         .includes('html body #selected-content #work .portfolio-viewport');
   })()],
+  ['Ikeda partner profile, portrait, inquiry and sitemap wired',(()=>{const creator=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');return home.includes('/creators/ikeda-mako/')&&home.includes('/contact/?inquiry=creator&amp;creator=ikeda')&&creator.includes('약 34.3만')&&creator.includes('약 2.1만')&&creator.includes('/cases/ikeda-edita/')&&creator.includes('/contact/?inquiry=creator&amp;creator=ikeda')&&fs.existsSync(path.join(root,'assets/images/creators/ikeda/ikeda-mako-original.webp'))&&fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com/creators/ikeda-mako/');})()],
+  ['Creator headings omit terminal periods and EDITA displays a shared play icon',(()=>{const pages=['creators/ikeda-mako/index.html','creators/masubuchi-sachiyo/index.html','cases/ikeda-edita/index.html'];return pages.every(p=>{const html=fs.readFileSync(path.join(root,p),'utf8');const headings=[...html.matchAll(/<h([1-6])\b[^>]*>[\s\S]*?<\/h\1>/g)];return headings.every(m=>! /\.(?:\s*<\/(?:em|span|strong|small|b)>)*\s*<\/h[1-6]>$/.test(m[0]))&&(p.includes('masubuchi')||html.includes('class="luen-food-video-play luen-edita-play"'));});})()],
+  ['EDITA official video and matching thumbnail on both detail pages',(()=>{return ['creators/ikeda-mako/index.html','cases/ikeda-edita/index.html'].every(p=>{const html=fs.readFileSync(path.join(root,p),'utf8');return html.includes('https://www.youtube.com/watch?v=HhaTgbgmhVg')&&html.includes('/assets/images/creators/ikeda/edita-14-pocket-original.jpg')&&html.includes('data-edita-video="HhaTgbgmhVg"')&&!html.includes('https://i.ytimg.com/vi/HhaTgbgmhVg/')&&fs.existsSync(path.join(root,'assets/images/creators/ikeda/edita-14-pocket-original.jpg'));});})()],
+  ['Ikeda native-ratio media and official sources',(()=>{const creator=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');const styles=fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8');return creator.includes('width="1280" height="1280"')&&creator.includes('HhaTgbgmhVg')&&creator.includes('12864991158.html')&&creator.includes('000000018.000073953.html')&&creator.includes('grangy/edt-172/')&&styles.includes('body.luen-profile-ikeda .luen-profile-case-media')&&styles.includes('aspect-ratio:16/9');})()],
+  ['Creator profiles retain natural Korean introductions and sourced careers',(()=>{const ikeda=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');const masu=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');return ikeda.includes('정리수납 전문가로서의 활동')&&ikeda.includes('누구나 따라 할 수 있는 생활 팁')&&!ikeda.includes('정리하지 못했던 경험에서 시작한 전문가')&&!ikeda.includes('직접 사용한 제품을 보여주고 공간이 어떻게 달라지는지')&&masu.includes('일본 TV 먹방 경연으로 알려진 방송인')&&masu.includes('음식을 즐기는 모습과 친근한 캐릭터');})()],
+  ['Creator editorial preserves official career proof and requested compact layout',(()=>{const ikeda=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');const masu=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');return ['tkj.jp/book/','woman.mynavi.jp/profile/211110/','manababy.jp/ebis/2024/','hayni.jp/c/collaboration/herena'].every(x=>ikeda.includes(x))&&!ikeda.includes('creator-content-samples')&&ikeda.includes('href="#dalsim-feature">협업 사례 보기')&&!masu.includes('일본 현지 활동 이력과 아래 LUEN 협업 사례는 구분하여 소개합니다.')&&['tv-tokyo.co.jp/plus/entertainment/entry/2020/022384.html','000000092.000117096.html','2014년','준우승'].every(x=>masu.includes(x));})()],
+  ['Ikeda tourism references and concise EDITA ranking copy',(()=>{const profile=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');const edita=fs.readFileSync(path.join(root,'cases/ikeda-edita/index.html'),'utf8');return ['id="gangneung-feature"','href="#gangneung-feature"','https://www.youtube.com/watch?v=5Sen13Nu6eU','https://www.youtube.com/shorts/Q4xz-NnG-VY','https://www.youtube.com/watch?v=hZdHwmLFFN0','/assets/images/creators/ikeda/gangneung-vlog-original.webp','/assets/images/creators/ikeda/gangneung-spots-original.webp','gtdc.or.kr/pub/bbsnotice/9256.do','가방 카테고리 판매 랭킹 1위를 기록했습니다.','05 / TOURISM'].every(x=>profile.includes(x))&&profile.indexOf('id="edita-feature"')<profile.indexOf('id="gangneung-feature"')&&profile.indexOf('id="gangneung-feature"')<profile.indexOf('id="brand-fit"')&&!profile.includes('실시간·데일리 랭킹은 LUEN 기존 캠페인 기록 기준입니다.')&&!edita.includes('실시간·데일리 랭킹은 LUEN 기존 캠페인 기록 기준입니다.');})()],
+  ['Ikeda DALSIM reel reference uses official brand sources and distinguishes retail scale',(()=>{const creator=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');return ['id="dalsim-feature"','href="#dalsim-feature"','https://www.instagram.com/reel/DeRSMPfOzgK/','https://www.dalsim.kr/','https://www.qoo10.jp/shop/dalsim','약 300개 매장','유통 규모이며 콘텐츠 성과 수치가 아닙니다.'].every(x=>creator.includes(x))&&creator.indexOf('id="creator-identity"')<creator.indexOf('id="dalsim-feature"')&&creator.indexOf('id="dalsim-feature"')<creator.indexOf('id="edita-feature"')&&creator.indexOf('id="edita-feature"')<creator.indexOf('id="brand-fit"')&&creator.includes('/assets/images/creators/ikeda/dalsim-reel-cover.webp')&&fs.existsSync(path.join(root,'assets/images/creators/ikeda/dalsim-reel-cover.webp'));})()],
   ['partner roster has distinct profile and inquiry links',home.includes('id="partner-creators"')&&home.includes('/creators/masubuchi-sachiyo/')&&home.includes('/contact/?inquiry=creator&amp;creator=masubuchi')],
   ['creator one-page storytelling covers bibigo without another page and omits requested disclaimer',(()=>{
     const creator=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');
@@ -359,7 +372,7 @@ const checks=[
   ['Masubuchi supplied portrait is used only for creator profile and featured partner',(()=>{
     const creator=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');
     const homepage=fs.readFileSync(path.join(root,'index.html'),'utf8');
-    const portrait='assets/images/creators/masubuchi/masubuchi-icecream-profile.avif';
+    const portrait='assets/images/creators/masubuchi/masubuchi-steamer-profile.webp';
     return fs.existsSync(path.join(root,portrait))
       &&fs.statSync(path.join(root,portrait)).size>6000
       &&creator.includes('class="luen-creator-portrait" src="/'+portrait+'"')
@@ -375,7 +388,7 @@ const checks=[
       &&!creator.includes('위 영상 8편은 LUEN이 직접 진행한 한국 F&amp;B 협업입니다.')
       &&creator.includes('masubuchi-bibigo-instagram-full.avif')
       &&creator.includes('원본 릴스 보기 ↗')
-      &&creator.includes('masubuchi-icecream-profile.avif')
+      &&creator.includes('masubuchi-steamer-profile.webp')
       &&(creator.match(/class="luen-food-video-card"/g)||[]).length===8;
   })()],
   ['Masubuchi preferred introduction, approximate audience counts and concise bibigo copy',(()=>{

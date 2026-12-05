@@ -39,6 +39,7 @@
   const heroCta=document.querySelector('main#top>.hero .hero-cta');
   const contactSection=document.getElementById('contact');
   const gallerySection=document.getElementById('selected-content');
+  const partnerSection=document.getElementById('partner-creators');
   const servicesSection=document.querySelector('#services.luen-services-editorial');
   const faqCta=document.querySelector('#faq .faq-cta');
   const scrollProgress=document.getElementById('scrollProgress');
@@ -58,6 +59,11 @@
     const rect=gallerySection?.getBoundingClientRect();
     const galleryVisible=window.matchMedia('(max-width: 700px)').matches
       &&rect&&rect.top<window.innerHeight-60&&rect.bottom>60;
+    // The partner roster already has direct creator-specific inquiry links.
+    // On narrow screens the fixed general inquiry CTA must not cover them.
+    const partnerRect=partnerSection?.getBoundingClientRect();
+    const partnerVisible=Boolean(window.matchMedia('(max-width: 700px)').matches
+      &&partnerRect&&partnerRect.top<window.innerHeight&&partnerRect.bottom>0);
     // The SERVICES editorial row now has one prominent project CTA. Keep
     // the global floating button out of this section to avoid duplicate CTAs.
     const serviceRect=servicesSection?.getBoundingClientRect();
@@ -67,7 +73,7 @@
     const faqCtaRect=faqCta?.getBoundingClientRect();
     const faqCtaVisible=Boolean(faqCtaRect&&faqCtaRect.width
       &&faqCtaRect.top<window.innerHeight&&faqCtaRect.bottom>0);
-    floatCta.classList.toggle('show',pastHero&&!heroCtaVisible&&!contactVisible&&!galleryVisible&&!servicesVisible&&!faqCtaVisible);
+    floatCta.classList.toggle('show',pastHero&&!heroCtaVisible&&!contactVisible&&!galleryVisible&&!partnerVisible&&!servicesVisible&&!faqCtaVisible);
   }
 
   if(contactSection&&'IntersectionObserver' in window){
