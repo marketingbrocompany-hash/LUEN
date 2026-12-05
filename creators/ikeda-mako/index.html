@@ -140,7 +140,7 @@
           <a href="https://item.rakuten.co.jp/grangy/edt-172/" target="_blank" rel="noopener noreferrer">라쿠텐 EDITA 공식 상품 페이지 <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <a class="luen-profile-case-media" href="https://www.youtube.com/watch?v=HhaTgbgmhVg" target="_blank" rel="noopener noreferrer" aria-label="이케다 마코 EDITA 협업 영상 YouTube에서 보기 (새 창)"><img src="https://i.ytimg.com/vi/HhaTgbgmhVg/mqdefault.jpg" data-edita-video="HhaTgbgmhVg" width="320" height="180" alt="이케다 마코와 EDITA 14포켓 숄더백 공식 협업 영상 썸네일" loading="lazy" decoding="async"/><span data-edita-fallback hidden style="position:absolute;inset:0;place-content:center;text-align:center;padding:20px;color:#4D4038">이케다 마코 × EDITA<br/>공식 협업 영상 보기 ↗</span></a>
+      <a class="luen-profile-case-media" href="https://www.youtube.com/watch?v=HhaTgbgmhVg" target="_blank" rel="noopener noreferrer" aria-label="이케다 마코 EDITA 협업 영상 YouTube에서 보기 (새 창)"><img src="/assets/images/creators/ikeda/edita-14-pocket-original.jpg" data-edita-video="HhaTgbgmhVg" width="1280" height="720" alt="이케다 마코와 EDITA 14포켓 숄더백 공식 협업 영상 썸네일" loading="lazy" decoding="async"/></a>
     </div>
   </div></section>
   <section class="luen-profile-section luen-profile-brand-fit" id="brand-fit" aria-labelledby="creator-brand-fit-title"><div class="container">
@@ -170,18 +170,6 @@
 
 <script src="/assets/js/site.js?v=20260930-13"></script>
 <script src="/assets/js/site-core.js?v=20261017-2"></script>
-<script>
-(function(){
-  const img=document.querySelector('img[data-edita-video="HhaTgbgmhVg"]');
-  if(!img)return;
-  const link=img.closest('a');
-  function fallback(){img.hidden=true;img.style.display='none';if(link){link.style.display='grid';link.style.placeItems='center';link.style.minHeight='100px';}const label=link&&link.querySelector('[data-edita-fallback]');if(label)label.hidden=false;}
-  img.addEventListener('error',fallback,{once:true});
-  if(img.complete&&!img.naturalWidth)fallback();
-  const probe=new Image();
-  probe.onload=function(){if(probe.naturalWidth>=1000&&probe.naturalHeight>=560&&Math.abs(probe.naturalWidth/probe.naturalHeight-16/9)<.03){img.hidden=false;img.style.removeProperty('display');img.src=probe.src;const label=link&&link.querySelector('[data-edita-fallback]');if(label)label.hidden=true;}};
-  probe.src='https://i.ytimg.com/vi/HhaTgbgmhVg/maxresdefault.jpg';
-})();
-</script>
+
 </body>
 </html>
