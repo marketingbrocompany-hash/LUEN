@@ -336,7 +336,10 @@ try{
         // Featured creator: load each local Instagram cover to catch missing assets,
         // and check the YouTube cover baseline without assuming every upload has maxres.
         if(route==='/creators/masubuchi-sachiyo/'){
-          if(await page.locator('.luen-creator-career li').count()!==4)fail(route,v.name,'Masubuchi career evidence missing');
+          const career=page.locator('.luen-creator-career li');
+          if(await career.count()!==5)fail(route,v.name,'Masubuchi career evidence missing');
+          const koreaMedia=page.locator('.luen-creator-career a[href="https://news.nate.com/view/20221024n41828"]');
+          if(await koreaMedia.count()!==1||!(await koreaMedia.innerText()).includes('동네친구 강나미 출연'))fail(route,v.name,'Verified Korean media appearance missing or mislabeled');
           const reelGrid=page.locator('.luen-food-video-grid--short');
           const layout=await reelGrid.evaluate(grid=>{
             const cards=[...grid.querySelectorAll('.luen-food-video-card')];
