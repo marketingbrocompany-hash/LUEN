@@ -165,6 +165,18 @@ try{
               fail(route,v.name,'Case hero image pixels do not match HTML dimensions: '+JSON.stringify(dims));
           }
         }
+        if(['/creators/ikeda-mako/','/cases/ikeda-edita/'].includes(route)){
+          const play=page.locator('.luen-edita-play');
+          if(await play.count()!==1)fail(route,v.name,'EDITA play icon missing');
+          else{
+            const state=await play.evaluate(el=>{const r=el.getBoundingClientRect(),a=el.closest('a'),b=a.getBoundingClientRect(),s=getComputedStyle(el);return {visible:r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none',centered:Math.abs(r.x+r.width/2-b.x-b.width/2)<2&&Math.abs(r.y+r.height/2-b.y-b.height/2)<2,href:a.getAttribute('href')};});
+            if(!state.visible||!state.centered||state.href!=='https://www.youtube.com/watch?v=HhaTgbgmhVg')fail(route,v.name,'EDITA play icon not visible or centered: '+JSON.stringify(state));
+          }
+        }
+        if(['/creators/ikeda-mako/','/creators/masubuchi-sachiyo/','/cases/ikeda-edita/'].includes(route)){
+          const dotted=await page.locator('main h1,main h2,main h3,main h4').evaluateAll(els=>els.map(e=>e.textContent.trim()).filter(t=>t.endsWith('.')));
+          if(dotted.length)fail(route,v.name,'Heading ends in period: '+dotted.join(' | '));
+        }
         if(route==='/services/'){
           const structuredUrls=await page.locator('script[type="application/ld+json"]').evaluateAll(scripts=>{
             return scripts.flatMap(script=>{

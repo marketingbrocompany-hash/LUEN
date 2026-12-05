@@ -728,3 +728,7 @@ html body.luen-profile-ikeda .luen-dalsim-reference figcaption strong{font-size:
 html body.luen-profile-ikeda .luen-dalsim-reference figcaption a{font-size:13px;color:#A74722;text-decoration:underline;text-underline-offset:3px;width:fit-content}
 html body.luen-profile-ikeda .luen-dalsim-note{font-size:12px;line-height:1.7}
 @media(max-width:767px){html body.luen-profile-ikeda .luen-dalsim-case{grid-template-columns:minmax(0,1fr);gap:24px}html body.luen-profile-ikeda .luen-dalsim-reference{max-width:260px;justify-self:center}}
+
+/* Match existing creator video play affordance on EDITA's linked still images. */
+html body .luen-edita-play{z-index:2;pointer-events:none}
+html body a:hover>.luen-edita-play,html body a:focus-visible>.luen-edita-play{background:#F5F3EE;color:#A74722}
