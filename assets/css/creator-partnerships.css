@@ -714,3 +714,14 @@ html body .luen-creator-career a:focus-visible{outline:2px solid #A74722;outline
 html body #partner-creators [aria-labelledby="masubuchi-name"] .luen-creator-feature-media img.luen-creator-portrait{object-fit:cover;object-position:49% center;transform:none}
 html body #partner-creators [aria-labelledby="masubuchi-name"] .luen-creator-feature-media:hover img.luen-creator-portrait{transform:none}
 html body .luen-profile-media img[src*="masubuchi-steamer-profile.webp"]{object-fit:cover;object-position:49% center}
+
+/* Compact reference for a verified public Instagram PR post. Avoid expiring CDN
+   covers and third-party embeds; the original reel is the source of truth. */
+html body.luen-profile-ikeda #dalsim-feature{scroll-margin-top:clamp(90px,10vw,120px)}
+html body.luen-profile-ikeda .luen-dalsim-case{grid-template-columns:minmax(0,1fr) minmax(0,.72fr);align-items:start}
+html body.luen-profile-ikeda .luen-dalsim-reference{box-sizing:border-box;width:100%;max-width:440px;justify-self:center;align-self:center;background:#F0E8DD;border:1px solid #E3D8C9;border-radius:20px;padding:clamp(22px,3vw,36px);min-width:0}
+html body.luen-profile-ikeda .luen-dalsim-reference h3{font-size:clamp(18px,2vw,25px);line-height:1.4;letter-spacing:-.025em;margin:12px 0 8px;overflow-wrap:anywhere}
+html body.luen-profile-ikeda .luen-dalsim-reference p{font-size:14px;line-height:1.7;margin:0 0 8px}
+html body.luen-profile-ikeda .luen-dalsim-reference-date{display:block;color:#806F63;font-size:12px;margin-bottom:20px}
+html body.luen-profile-ikeda .luen-dalsim-note{font-size:12px;line-height:1.7}
+@media(max-width:767px){html body.luen-profile-ikeda .luen-dalsim-case{grid-template-columns:minmax(0,1fr);gap:24px}html body.luen-profile-ikeda .luen-dalsim-reference{justify-self:start}}

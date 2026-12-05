@@ -266,7 +266,8 @@ try{
           const thumb=await page.locator('.luen-profile-case-media img').evaluate(async img=>{try{await img.decode();}catch{}const r=img.getBoundingClientRect();return {naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,width:r.width,height:r.height,fit:getComputedStyle(img).objectFit};});
           if(!thumb.naturalWidth||Math.abs(thumb.width/thumb.height-16/9)>.025||thumb.fit!=='contain')fail(route,v.name,'EDITA thumbnail distorted or missing: '+JSON.stringify(thumb));
           if(await page.locator('#creator-content-samples, a[href="#creator-content-samples"]').count()!==0||await page.locator('.luen-creator-career li').count()!==5||await page.locator('.luen-profile-hero-actions a[href="#edita-feature"]').innerText().then(t=>!t.startsWith('협업 사례 보기')))fail(route,v.name,'Ikeda compact editorial regression');
-          if(await page.locator('.luen-ikeda-evidence a').count()!==3)fail(route,v.name,'Official EDITA sources missing');
+          if(await page.locator('#edita-feature .luen-ikeda-evidence a').count()!==3)fail(route,v.name,'Official EDITA sources missing');
+          if(await page.locator('#dalsim-feature a[href="https://www.instagram.com/reel/DeRSMPfOzgK/"]').count()!==1||await page.locator('a[href="#dalsim-feature"]').count()!==1||await page.locator('#dalsim-feature .luen-ikeda-evidence a').count()!==2)fail(route,v.name,'DALSIM reference links missing');
           if(await page.locator('a[href="/contact/?inquiry=creator&creator=ikeda"]').count()<2)fail(route,v.name,'Ikeda inquiry links missing');
         }
         // Featured creator: load each local Instagram cover to catch missing assets,
