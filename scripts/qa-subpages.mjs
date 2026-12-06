@@ -12,7 +12,7 @@ const routes=[
   '/services/japan-inbound/', '/services/youtube-creator-marketing/',
   '/services/instagram-influencer-marketing/',
   '/cases/', '/cases/herahera-seoul-fnb/', '/cases/ikeda-edita/',
-  '/cases/yuki-clinic/', '/cases/masubuchi-bibigo/',
+  '/cases/yuki-clinic/',
   '/insights/', '/insights/how-to-choose-japan-marketing-agency/',
   '/insights/japan-inbound-creator-marketing/',
   '/insights/japan-influencer-marketing-cost/',
@@ -175,7 +175,7 @@ try{
         if(info.hamburgerVisible && v.width>820)warn(route,v.name,'Unexpected desktop hamburger');
         // Reserve the correct intrinsic size before the three case cover images load.
         // Verify the actual decoded WebP dimensions, not just the HTML attributes.
-        if(['/cases/ikeda-edita/','/cases/yuki-clinic/','/cases/masubuchi-bibigo/'].includes(route)){
+        if(['/cases/ikeda-edita/','/cases/yuki-clinic/'].includes(route)){
           const cover=page.locator('figure.case-study-visual--cinema img');
           if(await cover.count()!==1)fail(route,v.name,'Expected one case hero cover image');
           else{
@@ -246,8 +246,8 @@ try{
         }
 
         // The user-provided Instagram view screenshot must be served as real pixels
-        // on both the creator profile and original bibigo case route.
-        if(route==='/creators/masubuchi-sachiyo/'||route==='/cases/masubuchi-bibigo/'){
+        // on the canonical creator profile.
+        if(route==='/creators/masubuchi-sachiyo/'){
           const proof=page.locator('img[src="/assets/images/cases/masubuchi-bibigo-instagram-full.avif"]');
           if(await proof.count()!==1)fail(route,v.name,'Missing full Instagram Reel screenshot');
           else{
@@ -429,6 +429,16 @@ try{
         fs.writeFileSync(path.join(screenshots,'progress.json'),JSON.stringify({pages,failures,warnings,lastRoute:route,viewport:v.name},null,2));
       }
     }
+    // Retired bibigo case is no longer a content page; old bookmarks must still work.
+    try {
+      const legacy='/cases/masubuchi-bibigo/', canonical='/creators/masubuchi-sachiyo/';
+      await page.goto(BASE+legacy,{waitUntil:'domcontentloaded',timeout:30000});
+      await page.waitForURL(url=>url.pathname===canonical,{timeout:13000});
+      await page.locator('#bibigo-feature').waitFor({state:'attached',timeout:13000});
+      if(await page.locator('#bibigo-feature img[src="/assets/images/cases/masubuchi-bibigo-instagram-full.avif"]').count()!==1)
+        fail(legacy,v.name,'Canonical profile lost original bibigo proof');
+      console.log('LUEN_LEGACY_REDIRECT_PASS '+JSON.stringify({viewport:v.name,from:legacy,to:new URL(page.url()).pathname}));
+    }catch(e){fail('/cases/masubuchi-bibigo/',v.name,'Legacy redirect failed: '+String(e.message).slice(0,250));}
     await ctx.close();
   }
   const context=await browser.newContext();

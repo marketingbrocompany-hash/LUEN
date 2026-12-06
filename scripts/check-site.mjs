@@ -324,7 +324,7 @@ const checks=[
       &&fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8')
         .includes('html body #selected-content #work .portfolio-viewport');
   })()],
-  ['Ikeda partner profile, portrait, inquiry and sitemap wired',(()=>{const creator=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');return home.includes('/creators/ikeda-mako/')&&home.includes('/contact/?inquiry=creator&amp;creator=ikeda')&&creator.includes('약 34.3만')&&creator.includes('약 2.1만')&&creator.includes('/cases/ikeda-edita/')&&creator.includes('/contact/?inquiry=creator&amp;creator=ikeda')&&fs.existsSync(path.join(root,'assets/images/creators/ikeda/ikeda-mako-original.webp'))&&fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com/creators/ikeda-mako/');})()],
+  ['Ikeda partner profile, portrait, inquiry and sitemap wired',(()=>{const creator=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');return home.includes('class="luen-case-link" href="/creators/ikeda-mako/" aria-label="池田真子 × EDITA 캠페인 자세히 보기"')&&fs.readFileSync(path.join(root,'cases/index.html'),'utf8').includes('class="case-hub-card" href="/creators/ikeda-mako/"')&&home.includes('/contact/?inquiry=creator&amp;creator=ikeda')&&creator.includes('약 34.3만')&&creator.includes('약 2.1만')&&creator.includes('/cases/ikeda-edita/')&&creator.includes('/contact/?inquiry=creator&amp;creator=ikeda')&&fs.existsSync(path.join(root,'assets/images/creators/ikeda/ikeda-mako-original.webp'))&&fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com/creators/ikeda-mako/');})()],
   ['Creator headings omit terminal periods and EDITA displays a shared play icon',(()=>{const pages=['creators/ikeda-mako/index.html','creators/masubuchi-sachiyo/index.html','cases/ikeda-edita/index.html'];return pages.every(p=>{const html=fs.readFileSync(path.join(root,p),'utf8');const headings=[...html.matchAll(/<h([1-6])\b[^>]*>[\s\S]*?<\/h\1>/g)];return headings.every(m=>! /\.(?:\s*<\/(?:em|span|strong|small|b)>)*\s*<\/h[1-6]>$/.test(m[0]))&&(p.includes('masubuchi')||html.includes('class="luen-food-video-play luen-edita-play"'));});})()],
   ['EDITA official video and matching thumbnail on both detail pages',(()=>{return ['creators/ikeda-mako/index.html','cases/ikeda-edita/index.html'].every(p=>{const html=fs.readFileSync(path.join(root,p),'utf8');return html.includes('https://www.youtube.com/watch?v=HhaTgbgmhVg')&&html.includes('/assets/images/creators/ikeda/edita-14-pocket-original.jpg')&&html.includes('data-edita-video="HhaTgbgmhVg"')&&!html.includes('https://i.ytimg.com/vi/HhaTgbgmhVg/')&&fs.existsSync(path.join(root,'assets/images/creators/ikeda/edita-14-pocket-original.jpg'));});})()],
   ['Ikeda native-ratio media and official sources',(()=>{const creator=fs.readFileSync(path.join(root,'creators/ikeda-mako/index.html'),'utf8');const styles=fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8');return creator.includes('width="1280" height="1280"')&&creator.includes('HhaTgbgmhVg')&&creator.includes('12864991158.html')&&creator.includes('000000018.000073953.html')&&creator.includes('grangy/edt-172/')&&styles.includes('body.luen-profile-ikeda .luen-profile-case-media')&&styles.includes('aspect-ratio:16/9');})()],
@@ -364,9 +364,16 @@ const checks=[
       &&home.includes('<p class="luen-case-note">일본 식품 캠페인 콘텐츠</p>')
       &&!home.includes('온라인 식품 구매 · 오프라인 맛집 방문 전환')
       &&home.includes('INSTAGRAM</small><strong>약 6.8만')
-      &&cas.includes('/'+proof)
-      &&cas.includes('case-study-view-proof--full')
-      &&cas.includes('292.5만 조회')
+      &&cas.includes('http-equiv="refresh" content="0; url=/creators/masubuchi-sachiyo/"')
+      &&cas.includes("window.location.replace('/creators/masubuchi-sachiyo/')")
+      &&cas.includes('rel="canonical" href="https://luenkorea.com/creators/masubuchi-sachiyo/"')
+      &&!cas.includes('/'+proof)
+      &&!cas.includes('case-study-view-proof--full')
+      &&home.includes('class="luen-case-link" href="/creators/masubuchi-sachiyo/" aria-label="爆食ますぶちさちよ × bibigo 캠페인 자세히 보기"')
+      &&!fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com/cases/masubuchi-bibigo/')
+      // The glyph comparison workflow checks out an immutable historical site in _baseline.
+      // Retired-link checks apply to the release candidate, not the historical control.
+      &&!htmlFiles.filter(file=>!file.startsWith('_baseline/')).some(file=>fs.readFileSync(path.join(root,file),'utf8').includes('href="/cases/masubuchi-bibigo/"'))
       &&fs.existsSync(path.join(root,proof));
   })()],
   ['Masubuchi supplied portrait is used only for creator profile and featured partner',(()=>{

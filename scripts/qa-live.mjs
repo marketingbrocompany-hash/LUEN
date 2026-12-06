@@ -63,10 +63,12 @@ try {
       return {insideGallery:!!work?.closest('section#selected-content'),
         clips:work?.querySelectorAll('.portfolio-card').length,
         reels:work?.querySelectorAll('.portfolio-card.portrait').length,
-        caseEntries:document.querySelectorAll('#cases.luen-case-index .luen-case-link[href^="/cases/"]').length,
+        caseEntries:document.querySelectorAll('#cases.luen-case-index .luen-case-link').length,
+         caseDestinations:[...document.querySelectorAll('#cases.luen-case-index .luen-case-link')].map(a=>a.getAttribute('href')),
         redundantCaseCTA:!!document.querySelector('#cases .case-inquiry-v7')};
     });
-    if(!mediaJourney.insideGallery||mediaJourney.clips!==12||mediaJourney.reels!==6||mediaJourney.caseEntries!==4||mediaJourney.redundantCaseCTA)
+    const expectedCaseDestinations=['/cases/herahera-seoul-fnb/','/creators/ikeda-mako/','/cases/yuki-clinic/','/creators/masubuchi-sachiyo/'];
+    if(!mediaJourney.insideGallery||mediaJourney.clips!==12||mediaJourney.reels!==6||mediaJourney.caseEntries!==4||JSON.stringify(mediaJourney.caseDestinations)!==JSON.stringify(expectedCaseDestinations)||mediaJourney.redundantCaseCTA)
       serious(v.name,'Separated campaign/gallery regression: '+JSON.stringify(mediaJourney));
     const doc=await page.evaluate(()=>{
       const html=document.documentElement, body=document.body, nav=document.querySelector('#nav');
