@@ -336,7 +336,17 @@ try{
         // Featured creator: load each local Instagram cover to catch missing assets,
         // and check the YouTube cover baseline without assuming every upload has maxres.
         if(route==='/creators/masubuchi-sachiyo/'){
-          if(await page.locator('.luen-creator-career li').count()!==4)fail(route,v.name,'Masubuchi career evidence missing');
+          const career=page.locator('.luen-creator-career li');
+          if(await career.count()!==6)fail(route,v.name,'Masubuchi career evidence missing');
+          const koreaMedia=page.locator('.luen-creator-career a[href="https://news.nate.com/view/20221024n41828"]');
+          if(await koreaMedia.count()!==1||!(await koreaMedia.innerText()).includes('동네친구 강나미 출연'))fail(route,v.name,'Verified Korean media appearance missing or mislabeled');
+          const mediaSection=page.locator('#korea-media-appearances');
+          const clips=mediaSection.locator('a.luen-food-video-card');
+          const clipLinks=await clips.evaluateAll(els=>els.map(el=>({href:el.getAttribute('href'),image:el.querySelector('img')?.getAttribute('src')})));
+          const expectedClips=['jIB9cdgAxks','zfy51E9wtHc'];
+          if(clipLinks.length!==2||clipLinks.some((x,i)=>x.href!=='https://www.youtube.com/watch?v='+expectedClips[i]||x.image!=='https://i.ytimg.com/vi/'+expectedClips[i]+'/hqdefault.jpg'))fail(route,v.name,'Official TV CHOSUN clip links or covers mismatch');
+          if(await page.locator('.luen-creator-career a[href="#korea-media-appearances"]').count()!==1||await mediaSection.locator('h2').innerText()!=='한국과 일본을 넘나드는 방송 활동'||(await mediaSection.innerText()).includes('별도의 미디어 출연 이력'))fail(route,v.name,'Korean TV appearance section or requested copy mismatch');
+          if(await page.locator('main').innerText().then(t=>t.includes('상해기')))fail(route,v.name,'Excluded collaboration must not appear');
           const reelGrid=page.locator('.luen-food-video-grid--short');
           const layout=await reelGrid.evaluate(grid=>{
             const cards=[...grid.querySelectorAll('.luen-food-video-card')];
@@ -351,7 +361,7 @@ try{
             fail(route,v.name,'Instagram Reels do not share one row: '+JSON.stringify(layout.positions));
           // One-page creator journey: inline case proof and in-page story links.
           const journey=await page.evaluate(()=>{
-            const ids=['creator-identity','bibigo-feature','korea-food-content','brand-fit'];
+            const ids=['creator-identity','korea-media-appearances','bibigo-feature','korea-food-content','brand-fit'];
             return {
               anchors:ids.map(id=>({id,exists:!!document.getElementById(id),top:document.getElementById(id)?.getBoundingClientRect().top||0})),
               bibigoMetric:document.querySelector('.luen-bibigo-full-screenshot img')?.getAttribute('alt')||'',
