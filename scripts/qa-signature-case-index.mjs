@@ -7,7 +7,7 @@ const origin=(process.env.LUEN_QA_URL||'http://127.0.0.1:4173').replace(/\/$/,''
 const directory='qa-screenshots/signature-case-index';
 fs.mkdirSync(directory,{recursive:true});
 const failures=[],results=[],screenshots=[];
-const hrefs=['/cases/herahera-seoul-fnb/','/cases/ikeda-edita/','/cases/yuki-clinic/','/cases/masubuchi-bibigo/'];
+const hrefs=['/cases/herahera-seoul-fnb/','/cases/ikeda-edita/','/cases/yuki-clinic/','/creators/masubuchi-sachiyo/'];
 const sources=['herahera-highres-thumbnail.webp','japan-beauty-creator-marketing-case-01.webp','korea-clinic-marketing-case-02.webp','korea-food-marketing-case-04.webp'];
 for(const engine of [chromium,webkit]){
   const browser=await engine.launch({headless:true});
