@@ -110,7 +110,7 @@ try {
   });
   assert.equal(approvedRelease.caseCount, 4, "Expected four editorial cases");
   assert.deepEqual(approvedRelease.caseLinks, [
-    "/cases/herahera-seoul-fnb/", "/cases/ikeda-edita/",
+    "/cases/herahera-seoul-fnb/", "/creators/ikeda-mako/",
     "/cases/yuki-clinic/", "/creators/masubuchi-sachiyo/"
   ], "The four case-study destinations changed");
   assert.equal(approvedRelease.mobileCaseRows, true, "Editorial cases must stack on iPhone");
