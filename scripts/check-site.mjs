@@ -371,7 +371,9 @@ const checks=[
       &&!cas.includes('case-study-view-proof--full')
       &&home.includes('class="luen-case-link" href="/creators/masubuchi-sachiyo/" aria-label="爆食ますぶちさちよ × bibigo 캠페인 자세히 보기"')
       &&!fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com/cases/masubuchi-bibigo/')
-      &&!htmlFiles.some(file=>fs.readFileSync(path.join(root,file),'utf8').includes('href="/cases/masubuchi-bibigo/"'))
+      // The glyph comparison workflow checks out an immutable historical site in _baseline.
+      // Retired-link checks apply to the release candidate, not the historical control.
+      &&!htmlFiles.filter(file=>!file.startsWith('_baseline/')).some(file=>fs.readFileSync(path.join(root,file),'utf8').includes('href="/cases/masubuchi-bibigo/"'))
       &&fs.existsSync(path.join(root,proof));
   })()],
   ['Masubuchi supplied portrait is used only for creator profile and featured partner',(()=>{
