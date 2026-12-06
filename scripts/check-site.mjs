@@ -364,9 +364,14 @@ const checks=[
       &&home.includes('<p class="luen-case-note">일본 식품 캠페인 콘텐츠</p>')
       &&!home.includes('온라인 식품 구매 · 오프라인 맛집 방문 전환')
       &&home.includes('INSTAGRAM</small><strong>약 6.8만')
-      &&cas.includes('/'+proof)
-      &&cas.includes('case-study-view-proof--full')
-      &&cas.includes('292.5만 조회')
+      &&cas.includes('http-equiv="refresh" content="0; url=/creators/masubuchi-sachiyo/"')
+      &&cas.includes("window.location.replace('/creators/masubuchi-sachiyo/')")
+      &&cas.includes('rel="canonical" href="https://luenkorea.com/creators/masubuchi-sachiyo/"')
+      &&!cas.includes('/'+proof)
+      &&!cas.includes('case-study-view-proof--full')
+      &&home.includes('class="luen-case-link" href="/creators/masubuchi-sachiyo/" aria-label="爆食ますぶちさちよ × bibigo 캠페인 자세히 보기"')
+      &&!fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com/cases/masubuchi-bibigo/')
+      &&!htmlFiles.some(file=>fs.readFileSync(path.join(root,file),'utf8').includes('href="/cases/masubuchi-bibigo/"'))
       &&fs.existsSync(path.join(root,proof));
   })()],
   ['Masubuchi supplied portrait is used only for creator profile and featured partner',(()=>{
