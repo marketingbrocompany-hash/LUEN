@@ -136,6 +136,11 @@ const checks=[
     core.includes('syncLoopMotionPreference')
     &&core.includes('loopControllers.forEach((_controller,viewport)=>stopLoop(viewport))')
     &&core.includes('window.requestAnimationFrame(initLoopStrips)')],
+  ['offscreen rails defer initial cloning but retain observer-free fallback',
+    core.includes('if(entry.isIntersecting&&!reducedMotion.matches)setupLoopStrip(entry.target)')
+    &&core.includes('if(loopVisibilityObserver&&!loopControllers.has(viewport))')
+    &&core.includes('else loopVisibilityObserver.observe(viewport)')
+    &&core.includes('setupLoopStrip(viewport);')],
   ['marquee uses only necessary clones and lazy-loads duplicate imagery',
     core.includes('Math.max(1,Math.ceil(viewport.clientWidth/baseWidth))')
     &&core.includes("img.loading='lazy'")
@@ -154,7 +159,7 @@ const checks=[
         ? 'luen-v3.css?v=20261103-hero-rhythm'
         : 'luen-v3.css?v=20261017-8')
         &&(isHomepage
-          ? content.includes('site-core.js?v=20261205-partner-cta-visibility')
+          ? content.includes('site-core.js?v=20261211-rail-init')
           : /site-core\.js\?v=\d{8}-\d+/.test(content));
     })],
   ['LUEN wordmark has accessible dark contrast on ivory navigation and footer',
