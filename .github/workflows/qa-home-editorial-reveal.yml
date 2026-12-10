@@ -13,9 +13,23 @@ jobs:
   editorial-reveal:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        site: ${{ fromJSON(github.event.pull_request.head.ref == 'perf/home-rail-init-20261211' && '["candidate","base"]' || '["candidate"]') }}
     steps:
-      - name: Checkout candidate
+      - name: Checkout exact candidate and common QA harness
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Checkout exact production baseline
+        if: matrix.site == 'base'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: qa-editorial-baseline
+          persist-credentials: false
       - name: Install Node 22
         uses: actions/setup-node@v4
         with:
@@ -24,9 +38,11 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
-      - name: Serve candidate locally without deploying
+      - name: Serve selected snapshot locally without deploying
+        env:
+          QA_DIRECTORY: ${{ matrix.site == 'base' && 'qa-editorial-baseline' || '.' }}
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/luen-editorial-reveal.log 2>&1 &
+          python3 -m http.server 4173 --directory "$QA_DIRECTORY" --bind 127.0.0.1 >/tmp/luen-editorial-reveal.log 2>&1 &
           for i in {1..20}; do
             curl -fsS -o /dev/null http://127.0.0.1:4173/ && exit 0
             sleep 1
@@ -40,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: luen-home-editorial-reveal
+          name: luen-home-editorial-reveal-${{ matrix.site }}
           path: qa-screenshots/editorial-reveal/
           retention-days: 14
           if-no-files-found: warn
