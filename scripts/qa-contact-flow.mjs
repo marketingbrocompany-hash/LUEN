@@ -29,7 +29,7 @@ try{
         if(!body.includes(key))fail(route,'payload','Expected form field absent: '+key);
       }
       if(route==='/contact/'&&responseMode==='success'){
-        if(!body.includes('name="marketing_goal"')||!body.includes('name="service_requested"')||!body.includes('YouTube PPL'))fail(route,'payload','New optional selections missing');
+        if(!body.includes('name="marketing_goal"')||!body.includes('name="service_requested"')||!body.includes('YouTube PPL')||!body.includes('package_youtube_instagram_plus'))fail(route,'payload','New optional selections or original source attribution missing');
       }
       submittedNames.push(req.url().replace(/https:\/\/formspree\.io\/f\//,''));
       if(responseMode==='success')
@@ -43,7 +43,7 @@ try{
     const jsErrors=[];
     page.on('pageerror',e=>jsErrors.push(String(e.message).slice(0,240)));
     try{
-      const result=await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:45000});
+      const result=await page.goto(BASE+route+(route==='/contact/'?'?service=package-youtube-instagram-plus':''),{waitUntil:'domcontentloaded',timeout:45000});
       if(result?.status()!==200)fail(route,'load','HTTP '+result?.status());
       const form=page.locator('#contactForm');
       if(await form.count()!==1)throw new Error('Missing contact form');
@@ -71,6 +71,8 @@ try{
       const invalid=await page.locator('#email').evaluate(e=>({
         valid:e.checkValidity(),message:e.validationMessage,custom:e.validity.customError
       }));
+      const beforeSuccessEvents=await page.evaluate(()=>window.dataLayer?.filter(e=>e?.[0]==='event'&&e?.[1]==='generate_lead').length||0);
+      if(beforeSuccessEvents!==0)fail(route,'false-conversion','Lead emitted for invalid contact');
       if(invalid.valid||!invalid.custom||posts!==0)
         fail(route,'contact-method','Empty email and phone bypassed validation: '+JSON.stringify({invalid,posts}));
       // Restore valid email; submit with fake endpoint response. No real email.
@@ -82,8 +84,10 @@ try{
         success:document.querySelector('#contactForm')?.classList.contains('is-success'),
         busy:document.querySelector('#contactForm')?.classList.contains('is-submitting'),
         event:window.dataLayer?.some(e=>e?.[0]==='event' && e?.[1]==='generate_lead'),
+        leads:(window.dataLayer||[]).filter(e=>e?.[0]==='event'&&e?.[1]==='generate_lead').map(e=>e[2]),
         feedback:document.querySelector('#copyStatus')?.textContent?.trim()
       }));
+      if(success.leads.length!==1||success.leads[0]?.source_case!==(route==='/contact/'?'package_youtube_instagram_plus':'direct')||success.leads[0]?.page_path!==route||Object.keys(success.leads[0]||{}).some(k=>!['method','form_id','source_case','page_path'].includes(k))||/test@invalid\.example|Automation Test|LUEN QA SIMULATED|YouTube PPL/.test(JSON.stringify(success.leads)))fail(route,'analytics-payload','Unexpected lead count, attribution or personal data in event');
       if(posts!==1||!success.success||success.busy||!success.event)
         fail(route,'mock-success','Success simulation failed: '+JSON.stringify({posts,success}));
       await page.screenshot({path:path.join(dest,route==='/'?'homepage-success.jpg':'contact-success.jpg'),
@@ -114,15 +118,17 @@ try{
         success:document.querySelector('#contactForm')?.classList.contains('is-success'),
         error:document.querySelector('#copyStatus')?.classList.contains('is-error'),
         message:document.querySelector('#copyStatus')?.textContent?.trim(),
-        busy:document.querySelector('#contactForm')?.classList.contains('is-submitting')
+        busy:document.querySelector('#contactForm')?.classList.contains('is-submitting'),
+        leadCount:(window.dataLayer||[]).filter(e=>e?.[0]==='event'&&e?.[1]==='generate_lead').length
       }));
+      if(failure.leadCount!==1)fail(route,'false-conversion','Lead emitted after failed submission');
       if(posts!==2||failure.success||!failure.error||failure.busy||!failure.message)
         fail(route,'mock-failure','Error response not handled: '+JSON.stringify({posts,failure}));
       if(jsErrors.length)fail(route,'js-errors',JSON.stringify([...new Set(jsErrors)]));
       outcomes.push({route,formActionConfigured:!!action,requiredConsentCount:2,
         invalidContactBlocked:invalid.custom,successShown:success.success,
         resetWorks:!reset.success && !reset.buttonDisabled,errorShown:failure.error,
-        generateLeadQueued:success.event,mockedRequests:posts});
+        generateLeadQueued:success.event,leadCount:success.leads.length,leadSource:success.leads[0]?.source_case,failedSubmitLeadCount:failure.leadCount,mockedRequests:posts});
     }catch(e){fail(route,'exception',String(e.message).slice(0,600))}
     await context.close();
   }
@@ -238,7 +244,9 @@ try{
         await pg.goto(BASE+'/contact/?service=package-youtube-instagram-plus',{waitUntil:'domcontentloaded',timeout:45000});
         const layout=await pg.locator('#contactForm').evaluate(form=>({doc:document.documentElement.scrollWidth,mainHeight:document.querySelector('main').scrollHeight,steps:form.querySelectorAll('.luen-contact-step').length,service:form.querySelector('#serviceRequested').value,overflow:[...form.querySelectorAll('.field')].filter(e=>e.scrollWidth>e.clientWidth+2).length,small:[...form.querySelectorAll('.field input,.field select,.form-submit')].filter(e=>e.getBoundingClientRect().height<43.5).length}));
         if(layout.doc>width+2||layout.steps!==3||layout.service!=='YOUTUBE × INSTAGRAM PLUS'||layout.overflow||layout.small)fail('/contact/','layout-'+width,JSON.stringify(layout));
-        console.log('LUEN_CONTACT_JOURNEY '+JSON.stringify({width,...layout}));
+        const secondary=await pg.locator('.luen-page-hero .btn-secondary').evaluate(e=>({color:getComputedStyle(e).color,height:e.getBoundingClientRect().height}));
+        if(secondary.color!=='rgb(71, 54, 42)'||secondary.height<43.5)fail('/contact/','secondary-contrast',JSON.stringify(secondary));
+        console.log('LUEN_CONTACT_JOURNEY '+JSON.stringify({width,...layout,secondary}));
         if([390,1440].includes(width)){await pg.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await pg.screenshot({path:path.join(dest,'contact-journey-'+width+'.jpg'),fullPage:true,type:'jpeg',quality:80,animations:'disabled'});}
       }finally{await ctx.close();}
     }
