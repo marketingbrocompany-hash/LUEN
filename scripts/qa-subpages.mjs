@@ -247,8 +247,26 @@ try{
           const media=page.locator('#media-partnership');
           await media.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
           await page.waitForFunction(()=>!document.getElementById('floatCta')?.classList.contains('show'),{},{timeout:5000});
-          const guide=await media.evaluate(e=>({width:e.querySelector('.luen-guidebook-feature').getBoundingClientRect().width,overflow:e.querySelector('.luen-guidebook-feature').scrollWidth-e.querySelector('.luen-guidebook-feature').clientWidth,link:e.querySelector('a').getAttribute('href'),tap:e.querySelector('a').getBoundingClientRect().height,visual:e.querySelector('svg').getBoundingClientRect().width}));
+          const guide=await media.evaluate(e=>({width:e.querySelector('.luen-guidebook-feature').getBoundingClientRect().width,overflow:e.querySelector('.luen-guidebook-feature').scrollWidth-e.querySelector('.luen-guidebook-feature').clientWidth,link:e.querySelector('a').getAttribute('href'),tap:e.querySelector('a').getBoundingClientRect().height,visual:e.querySelector('[data-guidebook-main]').getBoundingClientRect().width}));
           if(guide.overflow>2||guide.link!=='/contact/?service=travel-guidebook'||guide.tap<43.5||guide.visual<100)fail(route,v.name,'Guidebook feature geometry/link: '+JSON.stringify(guide));
+          const tabs=media.locator('[data-guidebook-src]');
+          const mainImage=media.locator('[data-guidebook-main]');
+          if(await tabs.count()!==3)fail(route,v.name,'Guidebook expected three sample buttons');
+          else{
+            for(let i=0;i<3;i++){
+              await tabs.nth(i).click();
+              await page.waitForFunction(i=>{const g=document.querySelector('[data-guidebook-gallery]'),a=[...g.querySelectorAll('[data-guidebook-src]')],im=g.querySelector('[data-guidebook-main]');return a[i].getAttribute('aria-pressed')==='true'&&a.filter(b=>b.getAttribute('aria-pressed')==='true').length===1&&im.getAttribute('src')===a[i].dataset.guidebookSrc&&im.complete&&im.naturalWidth>0&&g.querySelector('[data-guidebook-caption]').textContent.includes(a[i].dataset.guidebookLabel);},i,{timeout:10000});
+              if((await tabs.nth(i).boundingBox()).height<43.5)fail(route,v.name,'Guidebook tab tap target');
+            }
+            await tabs.nth(2).press('Home');
+            await page.waitForFunction(()=>document.querySelector('[data-guidebook-src]').getAttribute('aria-pressed')==='true');
+            await tabs.nth(0).press('ArrowRight');
+            await page.waitForFunction(()=>document.querySelectorAll('[data-guidebook-src]')[1].getAttribute('aria-pressed')==='true');
+            await tabs.nth(1).press('Home');
+            await page.waitForFunction(()=>{const im=document.querySelector('[data-guidebook-main]');return im.complete&&im.naturalWidth>0&&im.getAttribute('src').endsWith('editorial-01.webp');});
+            const fit=await mainImage.evaluate(el=>getComputedStyle(el).objectFit);
+            if(fit!=='contain')fail(route,v.name,'Guidebook spread must be fully visible');
+          }
           await media.screenshot({path:path.join(screenshots,'services-media-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.evaluate(()=>window.scrollTo(0,0));
           const structuredUrls=await page.locator('script[type="application/ld+json"]').evaluateAll(scripts=>{
