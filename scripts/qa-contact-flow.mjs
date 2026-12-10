@@ -137,7 +137,24 @@ try{
   // This is navigation-only: never submit real or simulated Formspree messages here.
   const ctaContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
   await ctaContext.route(/^https:\/\/formspree\.io\//,r=>r.abort());
+  await ctaContext.route(/https:\/\/(?:www\.)?(?:googletagmanager\.com|google-analytics\.com)\//,r=>r.abort());
+  // Keep navigation-only analytics assertions local; never transmit QA events.
   const ctaPage=await ctaContext.newPage();
+  const checkInquiryClick=async (page,link,route,expectedPosition)=>{
+    const result=await link.evaluate(a=>{
+      const entries=()=>Array.from(window.dataLayer||[]).filter(e=>e?.[0]==='event');
+      const before=entries().length;
+      // Observe one click without navigation. Existing real-click navigation checks follow.
+      a.addEventListener('click',e=>e.preventDefault(),{once:true});
+      a.click();
+      return entries().slice(before).map(e=>({name:e[1],params:e[2]}));
+    });
+    const clicks=result.filter(e=>e.name==='cta_click');
+    const p=clicks[0]?.params||{};
+    if(clicks.length!==1||p.target_section!=='/contact/'||p.page_path!==route||!p.cta_label||(expectedPosition&&p.cta_position!==expectedPosition)||result.some(e=>e.name==='generate_lead')||JSON.stringify(result).includes('?service=')||JSON.stringify(result).includes('?inquiry='))
+      fail(route,'inquiry-click-analytics','Unexpected event count, destination, source, or privacy '+JSON.stringify(result));
+    outcomes.push({route,inquiryClickCount:clicks.length,contactTarget:p.target_section,position:p.cta_position,leadCount:result.filter(e=>e.name==='generate_lead').length});
+  };
   // The three platform-card CTAs were intentionally replaced by ONE consultation
   // link. Direct legacy service deep links remain supported for older campaigns.
   const serviceTests=[
@@ -153,6 +170,7 @@ try{
   ];
   try{
     await ctaPage.goto(BASE+'/',{waitUntil:'domcontentloaded',timeout:45000});
+    await checkInquiryClick(ctaPage,ctaPage.locator('a.nav-contact[href="/contact/"]').first(),'/','nav');
     const unified=ctaPage.locator('#services .luen-service-unified-cta');
     const unifiedCount=await unified.count();
     const duplicateCardLinks=await ctaPage.locator('#services a[href]:not(.luen-service-unified-cta)').count();
@@ -197,6 +215,7 @@ try{
     if(await igCtas.count()!==3||await ctaPage.locator('a[href="/contact/?service=instagram-reels"]').count()!==0)
       fail(igRoute,'format-neutral-cta','Expected three platform-level inquiry links and no forced Reels link');
     else{
+      await checkInquiryClick(ctaPage,ctaPage.locator('.luen-page-hero a[href="/contact/?service=instagram"]'),igRoute,'hero');
       await ctaPage.locator('.luen-page-hero a[href="/contact/?service=instagram"]').click();
       await ctaPage.waitForURL('**/contact/?service=instagram',{timeout:15000});
       if(await ctaPage.locator('#serviceRequested').inputValue()!=='Instagram 크리에이터 마케팅')
@@ -213,10 +232,11 @@ try{
     for(const item of serviceTests.filter(x=>x.key.startsWith('package-'))){
       const packageLink=ctaPage.locator('#marketing-packages a[href="/contact/?service='+item.key+'"]');
       if(await packageLink.count()!==1)fail('/services/','package-cta','Missing or duplicate package link '+item.key);
+      else await checkInquiryClick(ctaPage,packageLink,'/services/');
     }
     const guideLink=ctaPage.locator('#media-partnership a[href="/contact/?service=travel-guidebook"]');
     if(await guideLink.count()!==1)fail('/services/','guidebook-cta','Expected one guidebook inquiry link');
-    else{await guideLink.click();await ctaPage.waitForURL('**/contact/?service=travel-guidebook');}
+    else{await checkInquiryClick(ctaPage,guideLink,'/services/');await guideLink.click();await ctaPage.waitForURL('**/contact/?service=travel-guidebook');}
     for(const item of serviceTests){
       const inquiry=await ctaContext.newPage();
       await inquiry.goto(BASE+'/contact/?service='+item.key,{waitUntil:'domcontentloaded',timeout:45000});
