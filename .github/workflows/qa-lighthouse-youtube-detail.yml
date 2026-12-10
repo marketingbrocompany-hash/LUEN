@@ -5,6 +5,7 @@ on:
     paths:
       - 'services/youtube-creator-marketing/index.html'
       - 'assets/css/youtube-detail.css'
+      - 'scripts/qa-lighthouse-compare.mjs'
       - '.github/workflows/qa-lighthouse-youtube-detail.yml'
 permissions:
   contents: read
