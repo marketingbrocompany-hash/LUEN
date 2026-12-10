@@ -154,14 +154,30 @@ try{
     await ctaPage.goto(BASE+'/',{waitUntil:'domcontentloaded',timeout:45000});
     const unified=ctaPage.locator('#services .luen-service-unified-cta');
     const unifiedCount=await unified.count();
-    const duplicateCardLinks=await ctaPage.locator('#services .luen-service-choice a[href*="/contact"]').count();
+    const duplicateCardLinks=await ctaPage.locator('#services a[href]:not(.luen-service-unified-cta)').count();
     if(unifiedCount!==1||duplicateCardLinks!==0)
       fail('/','service-cta','Expected exactly 1 unified CTA, 0 card CTAs: '+JSON.stringify({unifiedCount,duplicateCardLinks}));
     else{
       const href=await unified.getAttribute('href');
-      if(href!=='/contact/')fail('/','service-url','Unified consultation URL incorrect: '+href);
+      if(href!=='/services/')fail('/','service-url','Unified services URL incorrect: '+href);
       await unified.click();
-      await ctaPage.waitForURL('**/contact/',{timeout:15000});
+      await ctaPage.waitForURL('**/services/',{timeout:15000});
+      for(const route of ['/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/']){
+        const link=ctaPage.locator('#core-services .luen-core-link[href="'+route+'"]');
+        if(await link.count()!==1)fail('/services/','detail-cta','Expected one detail link '+route);
+        else{
+          await link.click();
+          await ctaPage.waitForURL('**'+route,{timeout:15000});
+          if(await ctaPage.locator('main h1').count()!==1)fail(route,'detail-navigation','Detail heading missing');
+          await ctaPage.goBack({waitUntil:'domcontentloaded'});
+          await ctaPage.waitForURL('**/services/',{timeout:15000});
+        }
+      }
+      const media=ctaPage.locator('a[href="#media-partnership"]').first();
+      await media.click();
+      await ctaPage.waitForURL('**/services/#media-partnership');
+      if(await ctaPage.locator('#media-partnership [data-guidebook-gallery]').count()!==1)fail('/services/','guidebook-navigation','Guidebook gallery missing');
+      await ctaPage.goto(BASE+'/contact/',{waitUntil:'domcontentloaded',timeout:45000});
       const navigation=await ctaPage.locator('#contactForm').evaluate(form=>({
         configured:!!form.getAttribute('action')?.startsWith('https://formspree.io/'),
         platform:form.querySelector('#platform')?.value,
@@ -169,8 +185,9 @@ try{
         serviceNoteHidden:form.querySelector('#selectedServiceNote')?.hidden
       }));
       if(!navigation.configured||navigation.platform||navigation.source||!navigation.serviceNoteHidden)
-        fail('/contact/','unified-cta-navigation','Unified CTA arrived with stale service context: '+JSON.stringify(navigation));
-      outcomes.push({route:'/contact/',singleCTA:true,navigated:true,serviceNotPreselected:!navigation.platform,formSubmitted:false});
+        fail('/contact/','direct-inquiry','Direct inquiry has stale service context: '+JSON.stringify(navigation));
+      outcomes.push({route:'/services/',singleCTA:true,navigated:true,serviceNotPreselected:!navigation.platform,formSubmitted:false});
+
     }
     await ctaPage.goto(BASE+'/services/#marketing-packages',{waitUntil:'domcontentloaded',timeout:45000});
     for(const item of serviceTests.filter(x=>x.key.startsWith('package-'))){
