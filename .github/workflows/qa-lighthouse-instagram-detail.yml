@@ -5,6 +5,7 @@ on:
     paths:
       - 'services/instagram-influencer-marketing/index.html'
       - 'assets/css/instagram-detail.css'
+      - 'scripts/qa-lighthouse-compare.mjs'
       - '.github/workflows/qa-lighthouse-instagram-detail.yml'
 permissions:
   contents: read
