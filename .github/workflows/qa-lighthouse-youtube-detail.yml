@@ -1,7 +1,7 @@
 name: LUEN YouTube detail Lighthouse A-B (no deploy)
 on:
   pull_request:
-    branches: [main]
+    branches: [main, design/services-showcase-20261210]
     paths:
       - 'services/youtube-creator-marketing/index.html'
       - 'assets/css/youtube-detail.css'
@@ -25,7 +25,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
-      - name: Checkout exact base main for apples-to-apples A/B
+      - name: Checkout exact PR base for apples-to-apples A/B
         uses: actions/checkout@v4
         with:
           persist-credentials: false
