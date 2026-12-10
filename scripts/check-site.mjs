@@ -262,7 +262,8 @@ const checks=[
     const pages=['about/index.html','services/index.html'].map(file=>fs.readFileSync(path.join(root,file),'utf8'));
     const sprite=fs.readFileSync(path.join(root,'assets/icons/subpage-icons.svg'),'utf8');
     const icons=pages.flatMap(page=>[...page.matchAll(/<svg\b[^>]*>\s*<use\s+href="\/assets\/icons\/subpage-icons\.svg#([^"]+)"/g)]);
-    return icons.length===15 && icons.every(([tag,id])=>
+    // Services now intentionally uses real campaign thumbnails instead of six decorative icons.
+    return icons.length===9 && icons.every(([tag,id])=>
       tag.includes('viewBox="0 0 48 48"') && tag.includes('aria-hidden="true"')
       && sprite.includes('id="'+id+'"'));
   })()],
