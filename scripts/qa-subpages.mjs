@@ -225,7 +225,7 @@ try{
         }
         if(route==='/services/'){
           const showcase=await page.evaluate(()=>{
-            const ids=['core-services','marketing-packages','additional-platforms','marketing-objectives'];
+            const ids=['core-services','marketing-packages','media-partnership','additional-platforms','marketing-objectives'];
             const sections=ids.map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1);
             const cards=[...document.querySelectorAll('.luen-core-card')],cases=[...document.querySelectorAll('.luen-showcase-case')];
             const links=[...document.querySelectorAll('.luen-core-link,.luen-showcase-jump a,.luen-objective-card,.luen-objective-guide,.luen-showcase-case')];
@@ -243,6 +243,13 @@ try{
           await page.screenshot({path:path.join(screenshots,'services-core-viewport-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.locator('#core-services').screenshot({path:path.join(screenshots,'services-core-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.locator('[aria-labelledby="services-proof-title"]').screenshot({path:path.join(screenshots,'services-cases-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          await page.evaluate(()=>window.scrollTo(0,0));
+          const media=page.locator('#media-partnership');
+          await media.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+          await page.waitForFunction(()=>!document.getElementById('floatCta')?.classList.contains('show'),{},{timeout:5000});
+          const guide=await media.evaluate(e=>({width:e.querySelector('.luen-guidebook-feature').getBoundingClientRect().width,overflow:e.querySelector('.luen-guidebook-feature').scrollWidth-e.querySelector('.luen-guidebook-feature').clientWidth,link:e.querySelector('a').getAttribute('href'),tap:e.querySelector('a').getBoundingClientRect().height,visual:e.querySelector('svg').getBoundingClientRect().width}));
+          if(guide.overflow>2||guide.link!=='/contact/?service=travel-guidebook'||guide.tap<43.5||guide.visual<100)fail(route,v.name,'Guidebook feature geometry/link: '+JSON.stringify(guide));
+          await media.screenshot({path:path.join(screenshots,'services-media-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.evaluate(()=>window.scrollTo(0,0));
           const structuredUrls=await page.locator('script[type="application/ld+json"]').evaluateAll(scripts=>{
             return scripts.flatMap(script=>{

@@ -66,6 +66,8 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
               flowOverflow:flow?flow.scrollWidth-flow.clientWidth:null,
               aboutBridgeArrows:document.querySelectorAll('.about-bridge-arrow svg').length,
               icons,
+              coreCards:document.querySelectorAll('.luen-core-card').length,
+              guidebook:!!sel('#media-partnership .luen-guidebook-feature'),
               covers:covers.length,
               coverWidths:covers.map(c=>rect(c).w),
               mainH1:document.querySelector('h1')?.textContent?.trim()||''
@@ -79,7 +81,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             if(size.width<=720&&Math.abs(report.flowItems[1]?.x-report.flowItems[0]?.x)>4)failures.push(label+': expected vertical timeline at <=720');
           }
           if(target.url==='/about/'&& (report.aboutBridgeArrows!==2||report.icons.length!==9))failures.push(label+': missing About visuals '+JSON.stringify({arrows:report.aboutBridgeArrows,icons:report.icons.length}));
-          if(target.url==='/services/'&&report.icons.length!==6)failures.push(label+': expected six service icons, got '+report.icons.length);
+          if(target.url==='/services/'&&(report.coreCards!==2||!report.guidebook))failures.push(label+': expected two core service cards and a guidebook feature');
           for(const icon of report.icons){
             if(icon.viewBox!=='0 0 48 48'||icon.bboxW<1||icon.bboxH<1||icon.renderW<10)
               failures.push(label+': invisible/clipped icon '+JSON.stringify(icon));
@@ -88,7 +90,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             failures.push(label+': missing insight graphic covers '+JSON.stringify({covers:report.covers,widths:report.coverWidths}));
           // Save evidence at meaningful breakpoints; scroll before screenshots.
           if(['mobile-390','boundary-740','desktop-1440'].includes(size.name)){
-            const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insights-grid':target.url==='/services/'?'.service-hub-list':'.about-principles';
+            const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insights-grid':target.url==='/services/'?'.luen-core-grid':'.about-principles';
             await page.locator(targetEl).first().scrollIntoViewIfNeeded();
             await page.waitForTimeout(250);
             await page.screenshot({path:path.join(output,engine.name+'-'+size.name+'-'+(target.url==='/'?'home':target.url.slice(1,-1))+'.jpg'),type:'jpeg',quality:76});

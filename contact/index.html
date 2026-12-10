@@ -177,7 +177,7 @@
               </select>
             </div>
             <div class="field">
-              <label for="platform">관심 플랫폼 (선택)</label>
+              <label for="platform">관심 플랫폼·매체 (선택)</label>
               <select id="platform" name="platform">
                 <option value="" selected>아직 미정 / 제안 필요</option>
                 <option value="YouTube">YouTube</option>
@@ -185,7 +185,7 @@
                 <option value="TikTok">TikTok</option>
                 <option value="X">X</option>
                 <option value="Threads">Threads</option>
-                <option value="Ameba Blog">Ameba Blog</option>
+                <option value="Ameba Blog">Ameba Blog</option><option value="일본 현지 여행 가이드북">일본 현지 여행 가이드북</option>
                 <option value="Naver">Naver</option>
                 <option value="Google">Google</option>
                 <option value="복수 플랫폼 / 제안 필요">복수 플랫폼 / 제안 필요</option>
@@ -310,7 +310,8 @@
     'package-instagram-basic':{label:'INSTAGRAM BASIC',platform:'Instagram',source:'package_instagram_basic'},
     'package-instagram-standard':{label:'INSTAGRAM STANDARD',platform:'Instagram',source:'package_instagram_standard'},
     'package-youtube-instagram-basic':{label:'YOUTUBE × INSTAGRAM BASIC',platform:'복수 플랫폼 / 제안 필요',source:'package_youtube_instagram_basic'},
-    'package-youtube-instagram-plus':{label:'YOUTUBE × INSTAGRAM PLUS',platform:'복수 플랫폼 / 제안 필요',source:'package_youtube_instagram_plus'}
+    'package-youtube-instagram-plus':{label:'YOUTUBE × INSTAGRAM PLUS',platform:'복수 플랫폼 / 제안 필요',source:'package_youtube_instagram_plus'},
+    'travel-guidebook':{label:'일본 현지 여행 가이드북 제휴',platform:'일본 현지 여행 가이드북',source:'service_travel_guidebook'}
   };
   const creatorKey=params.get('creator');
   const creator=Object.prototype.hasOwnProperty.call(knownCreators,creatorKey)?knownCreators[creatorKey]:'';

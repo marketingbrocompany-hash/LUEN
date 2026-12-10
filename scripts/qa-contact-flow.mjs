@@ -137,7 +137,8 @@ try{
     {"key":"package-instagram-basic","name":"INSTAGRAM BASIC","platform":"Instagram","source":"package_instagram_basic"},
     {"key":"package-instagram-standard","name":"INSTAGRAM STANDARD","platform":"Instagram","source":"package_instagram_standard"},
     {"key":"package-youtube-instagram-basic","name":"YOUTUBE × INSTAGRAM BASIC","platform":"복수 플랫폼 / 제안 필요","source":"package_youtube_instagram_basic"},
-    {"key":"package-youtube-instagram-plus","name":"YOUTUBE × INSTAGRAM PLUS","platform":"복수 플랫폼 / 제안 필요","source":"package_youtube_instagram_plus"}
+    {"key":"package-youtube-instagram-plus","name":"YOUTUBE × INSTAGRAM PLUS","platform":"복수 플랫폼 / 제안 필요","source":"package_youtube_instagram_plus"},
+    {key:'travel-guidebook',name:'일본 현지 여행 가이드북 제휴',platform:'일본 현지 여행 가이드북',source:'service_travel_guidebook'}
   ];
   try{
     await ctaPage.goto(BASE+'/',{waitUntil:'domcontentloaded',timeout:45000});
@@ -166,6 +167,9 @@ try{
       const packageLink=ctaPage.locator('#marketing-packages a[href="/contact/?service='+item.key+'"]');
       if(await packageLink.count()!==1)fail('/services/','package-cta','Missing or duplicate package link '+item.key);
     }
+    const guideLink=ctaPage.locator('#media-partnership a[href="/contact/?service=travel-guidebook"]');
+    if(await guideLink.count()!==1)fail('/services/','guidebook-cta','Expected one guidebook inquiry link');
+    else{await guideLink.click();await ctaPage.waitForURL('**/contact/?service=travel-guidebook');}
     for(const item of serviceTests){
       const inquiry=await ctaContext.newPage();
       await inquiry.goto(BASE+'/contact/?service='+item.key,{waitUntil:'domcontentloaded',timeout:45000});
