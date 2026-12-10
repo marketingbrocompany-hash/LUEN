@@ -1,8 +1,9 @@
 name: LUEN Contact journey QA (mocked only)
 on:
   pull_request:
-    branches: [main, design/instagram-detail-20261210]
+    branches: [main, design/instagram-detail-20261210, release/services-inquiry-20261210]
     paths:
+      - 'index.html'
       - 'contact/**'
       - 'privacy.html'
       - 'assets/css/contact-journey.css'
