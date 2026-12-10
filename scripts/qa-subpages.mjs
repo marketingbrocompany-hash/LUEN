@@ -161,6 +161,14 @@ try{
           }));
           if(!secondary.length||secondary.some(x=>!Number.isFinite(x.ratio)||x.ratio<4.5||x.height<43.5))fail(route,v.name,'Secondary CTA contrast/size: '+JSON.stringify(secondary));
         }
+        if(route.startsWith('/services/')){
+          const loading=await page.evaluate(()=>{
+            const fonts=[...document.querySelectorAll('link[data-luen-font="nonblocking"]')];
+            const scripts=[...document.querySelectorAll('script[src*="/assets/js/site.js"],script[src*="/assets/js/site-core.js"]')];
+            return {fonts:fonts.length,nonblocking:fonts.every(e=>e.getAttribute('media')==='print'||e.getAttribute('media')==='all'),scripts:scripts.length,deferred:scripts.every(e=>e.defer),fallbacks:[...document.querySelectorAll('noscript')].filter(e=>e.textContent.includes('rel="stylesheet"')).length};
+          });
+          if(loading.fonts!==2||!loading.nonblocking||loading.scripts!==2||!loading.deferred||loading.fallbacks<2)fail(route,v.name,'Service font/script loading contract: '+JSON.stringify(loading));
+        }
         const status=response?.status()||0;
         const prefix='HTTP '+status+' / ';
         if(status!==200)fail(route,v.name,prefix+'Page did not return OK');
