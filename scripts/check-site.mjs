@@ -225,7 +225,7 @@ const checks=[
         &&known.has('services/instagram-influencer-marketing/index.html')))],
   ['Instagram individual Reels / Feed and separate packages are accurate',(()=>{const ig=fs.readFileSync(path.join(root,'services/instagram-influencer-marketing/index.html'),'utf8');return ['01 · REELS','02 · FEED','크리에이터별 개별 견적','/services/#marketing-packages'].every(x=>ig.includes(x))&&!ig.includes('03 · PREMIUM');})()],
   ['Homepage SERVICES promises only confirmed platform formats and maps platform-level inquiries',
-    ['브랜드의 이야기를 깊게.','다양한 시선으로 넓게.','하나의 이야기로 이어가다.',
+    ['브랜드의 이야기를 깊게.','다양한 시선으로 넓게.','목표에 맞춰 채널을 확장하다.',
       '브랜디드','PPL','피드','릴스','TikTok · X · Threads · Ameba Blog']
       .every(label=>home.includes(label))
       &&!home.includes('class="luen-service-choice-kicker"')
@@ -249,6 +249,7 @@ const checks=[
   ['Services hub lists all six offerings',(services.match(/class="service-hub-item/g)||[]).length===6],
   ['three moving brand/YouTube/Instagram strips',(home.match(/\bdata-loop-strip\s*=/g)||[]).length===3],
   ['Confirmed four package prices and terms are present',(()=>{const section=services.split('id="marketing-packages"')[1]?.split('</section>')[0]||'';return ['INSTAGRAM BASIC','250만 원','Instagram Reels 5명','INSTAGRAM STANDARD','400만 원','Instagram Reels 10명','YOUTUBE × INSTAGRAM BASIC','450만 원','YouTube 롱폼 2명 + Instagram Reels 5명','YOUTUBE × INSTAGRAM PLUS','600만 원','YouTube 롱폼 3명 + Instagram Reels 7명','1만~5만 명','부가세 별도','2차 활용은 담당자 문의'].every(x=>section.includes(x));})()],
+  ['Four package inquiry routes retain exact whitelisted identifiers',(()=>{const contact=fs.readFileSync(path.join(root,'contact/index.html'),'utf8');return ["package-instagram-basic","package-instagram-standard","package-youtube-instagram-basic","package-youtube-instagram-plus"].every(k=>services.includes('/contact/?service='+k)&&contact.includes("'"+k+"':{label:"));})()],
   ['Deprecated YouTube 8 creator package removed',!/(8인|8명)\s*패키지|크리에이터 8인/.test(fs.readFileSync(path.join(root,'services/youtube-creator-marketing/index.html'),'utf8'))],
   ['deleted More Content heading stays deleted',!home.includes('class="case-selected-work-head-v10"')],
   ['offline POP preserved in case detail',cases.includes('data-herahera-pop-proof')],

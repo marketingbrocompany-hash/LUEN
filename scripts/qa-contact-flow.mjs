@@ -133,7 +133,11 @@ try{
   const serviceTests=[
     {key:'youtube-longform',platform:'YouTube',source:'service_youtube_longform',name:'YouTube 롱폼'},
     {key:'instagram-reels',platform:'Instagram',source:'service_instagram_reels',name:'Instagram Reels'},
-    {key:'tiktok-series',platform:'TikTok',source:'service_tiktok_series',name:'TikTok 시리즈형 숏폼'}
+    {key:'tiktok-series',platform:'TikTok',source:'service_tiktok_series',name:'TikTok 시리즈형 숏폼'},
+    {"key":"package-instagram-basic","name":"INSTAGRAM BASIC","platform":"Instagram","source":"package_instagram_basic"},
+    {"key":"package-instagram-standard","name":"INSTAGRAM STANDARD","platform":"Instagram","source":"package_instagram_standard"},
+    {"key":"package-youtube-instagram-basic","name":"YOUTUBE × INSTAGRAM BASIC","platform":"복수 플랫폼 / 제안 필요","source":"package_youtube_instagram_basic"},
+    {"key":"package-youtube-instagram-plus","name":"YOUTUBE × INSTAGRAM PLUS","platform":"복수 플랫폼 / 제안 필요","source":"package_youtube_instagram_plus"}
   ];
   try{
     await ctaPage.goto(BASE+'/',{waitUntil:'domcontentloaded',timeout:45000});
@@ -156,6 +160,11 @@ try{
       if(!navigation.configured||navigation.platform||navigation.source||!navigation.serviceNoteHidden)
         fail('/contact/','unified-cta-navigation','Unified CTA arrived with stale service context: '+JSON.stringify(navigation));
       outcomes.push({route:'/contact/',singleCTA:true,navigated:true,serviceNotPreselected:!navigation.platform,formSubmitted:false});
+    }
+    await ctaPage.goto(BASE+'/services/#marketing-packages',{waitUntil:'domcontentloaded',timeout:45000});
+    for(const item of serviceTests.filter(x=>x.key.startsWith('package-'))){
+      const packageLink=ctaPage.locator('#marketing-packages a[href="/contact/?service='+item.key+'"]');
+      if(await packageLink.count()!==1)fail('/services/','package-cta','Missing or duplicate package link '+item.key);
     }
     for(const item of serviceTests){
       const inquiry=await ctaContext.newPage();

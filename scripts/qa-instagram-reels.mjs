@@ -124,6 +124,27 @@ try{
    }catch(e){errors.push(label+': exception '+String(e.message).slice(0,280))}
    await context.close();
  }
+  // New central price catalogue: exact card contents, responsive layout and links.
+  for(const [label,width,height] of sizes){
+    const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'});
+    const page=await ctx.newPage();
+    try{
+      const response=await page.goto(origin+'/services/#marketing-packages',{waitUntil:'domcontentloaded',timeout:40000});
+      if(response?.status()!==200)throw Error('HTTP '+response?.status());
+      const report=await page.locator('#marketing-packages').evaluate(section=>{
+        const cards=[...section.querySelectorAll('.luen-package-card')];
+        return {cards:cards.map(e=>{const a=e.querySelector('a'),r=e.getBoundingClientRect();return {name:e.querySelector('h3').textContent.trim(),price:e.querySelector('.luen-package-price').textContent.trim(),count:e.querySelector('.luen-package-count').textContent.trim(),vat:e.querySelector('small').textContent.trim(),href:a.getAttribute('href'),tap:a.getBoundingClientRect().height,left:Math.round(r.left),right:r.right,overflow:e.scrollWidth-e.clientWidth}}),note:section.querySelector('.luen-package-note')?.textContent,docWidth:document.documentElement.scrollWidth};
+      });
+      const expected=[["INSTAGRAM BASIC","250만 원","Instagram Reels 5명","package-instagram-basic"],["INSTAGRAM STANDARD","400만 원","Instagram Reels 10명","package-instagram-standard"],["YOUTUBE × INSTAGRAM BASIC","450만 원","YouTube 롱폼 2명 + Instagram Reels 5명","package-youtube-instagram-basic"],["YOUTUBE × INSTAGRAM PLUS","600만 원","YouTube 롱폼 3명 + Instagram Reels 7명","package-youtube-instagram-plus"]];
+      const cols=width>1050?4:width>560?2:1;
+      if(report.cards.length!==4||new Set(report.cards.map(x=>x.left)).size!==cols||report.docWidth>width+2)errors.push(label+': package grid geometry '+JSON.stringify(report));
+      for(const [i,e] of expected.entries()){const c=report.cards[i];if(!c||c.name!==e[0]||c.price!==e[1]||c.count!==e[2]||c.vat!=='부가세 별도'||c.href!=='/contact/?service='+e[3]||c.tap<43.5||c.left<0||c.right>width+2||c.overflow>2)errors.push(label+': package content/tap/overflow mismatch '+JSON.stringify(c));}
+      if(!['1만~5만 명','부가세 별도','2차 활용은 담당자 문의'].every(x=>report.note?.includes(x)))errors.push(label+': missing package common terms');
+      if(['mobile','desktop'].includes(label))await page.locator('#marketing-packages').screenshot({path:path.join(output,'catalog-'+label+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+      console.log('LUEN_PACKAGE_CATALOG_QA '+JSON.stringify({label,width,columns:cols,cards:report.cards.length,docWidth:report.docWidth}));
+    }catch(e){errors.push(label+': package catalog exception '+String(e.message).slice(0,280))}
+    finally{await ctx.close();}
+  }
   // Check that the Services hub exposes the new URL and does not regress the existing homepage.
   try{
    const context=await browser.newContext({viewport:{width:390,height:844}});
