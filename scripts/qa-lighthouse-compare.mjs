@@ -9,7 +9,7 @@ const chrome=chromium.executablePath();
 const cli=path.resolve('node_modules/.bin/lighthouse');
 if(!fs.existsSync(chrome)||!fs.existsSync(cli))throw Error('Missing playwright chromium or lighthouse');
 const route=process.env.LUEN_LH_ROUTE||'/';
-if(!['/','/services/','/services/japan-marketing/'].includes(route))throw Error('Unexpected Lighthouse route');
+if(!['/','/services/','/services/japan-marketing/','/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/'].includes(route))throw Error('Unexpected Lighthouse route');
 const ports={base:'http://127.0.0.1:4173'+route,candidate:'http://127.0.0.1:4174'+route};
 const runs=[],errors=[];
 for(const device of ['mobile','desktop'])for(let i=1;i<=(device==='mobile'?3:2);i++){
