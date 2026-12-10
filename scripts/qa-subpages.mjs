@@ -224,6 +224,21 @@ try{
           if(dotted.length)fail(route,v.name,'Heading ends in period: '+dotted.join(' | '));
         }
         if(route==='/services/'){
+          const showcase=await page.evaluate(()=>{
+            const ids=['core-services','marketing-packages','additional-platforms','marketing-objectives'];
+            const sections=ids.map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1);
+            const cards=[...document.querySelectorAll('.luen-core-card')],cases=[...document.querySelectorAll('.luen-showcase-case')];
+            const links=[...document.querySelectorAll('.luen-core-link,.luen-showcase-jump a,.luen-objective-card,.luen-objective-guide,.luen-showcase-case')];
+            return {sections,core:cards.length,cases:cases.length,cols:new Set(cards.map(c=>Math.round(c.getBoundingClientRect().left))).size,taps:links.map(a=>({href:a.getAttribute('href'),height:a.getBoundingClientRect().height})),overflow:[...cards,...cases].filter(c=>c.scrollWidth>c.clientWidth+2).length};
+          });
+          if(showcase.core!==2||showcase.cases!==3||showcase.cols!==(v.width>820?2:1)||showcase.overflow||showcase.sections.some((x,i)=>i>0&&x<=showcase.sections[i-1])||showcase.taps.some(x=>x.height<43.5))fail(route,v.name,'Services showcase geometry/order: '+JSON.stringify(showcase));
+          for(const img of await page.locator('.luen-core-media img,.luen-showcase-case img').all()){
+            const state=await readLazyImage(page,img);
+            if(!state.decoded||!state.naturalWidth||state.width<=0||state.height<=0)fail(route,v.name,'Services showcase image: '+JSON.stringify(state));
+          }
+          await page.locator('#core-services').screenshot({path:path.join(screenshots,'services-core-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          await page.locator('[aria-labelledby="services-proof-title"]').screenshot({path:path.join(screenshots,'services-cases-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          await page.evaluate(()=>window.scrollTo(0,0));
           const structuredUrls=await page.locator('script[type="application/ld+json"]').evaluateAll(scripts=>{
             return scripts.flatMap(script=>{
               try{
