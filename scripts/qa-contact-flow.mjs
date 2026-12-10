@@ -141,6 +141,7 @@ try{
   // The three platform-card CTAs were intentionally replaced by ONE consultation
   // link. Direct legacy service deep links remain supported for older campaigns.
   const serviceTests=[
+    {key:'instagram',platform:'Instagram',source:'service_instagram',name:'Instagram 크리에이터 마케팅'},
     {key:'youtube-longform',platform:'YouTube',source:'service_youtube_longform',name:'YouTube 롱폼'},
     {key:'instagram-reels',platform:'Instagram',source:'service_instagram_reels',name:'Instagram Reels'},
     {key:'tiktok-series',platform:'TikTok',source:'service_tiktok_series',name:'TikTok 시리즈형 숏폼'},
@@ -188,6 +189,25 @@ try{
         fail('/contact/','direct-inquiry','Direct inquiry has stale service context: '+JSON.stringify(navigation));
       outcomes.push({route:'/services/',singleCTA:true,navigated:true,serviceNotPreselected:!navigation.platform,formSubmitted:false});
 
+    }
+    // A general Instagram inquiry must not assume Reels when Feed is also offered.
+    const igRoute='/services/instagram-influencer-marketing/';
+    await ctaPage.goto(BASE+igRoute,{waitUntil:'domcontentloaded',timeout:45000});
+    const igCtas=ctaPage.locator('a[href="/contact/?service=instagram"]');
+    if(await igCtas.count()!==3||await ctaPage.locator('a[href="/contact/?service=instagram-reels"]').count()!==0)
+      fail(igRoute,'format-neutral-cta','Expected three platform-level inquiry links and no forced Reels link');
+    else{
+      await ctaPage.locator('.luen-page-hero a[href="/contact/?service=instagram"]').click();
+      await ctaPage.waitForURL('**/contact/?service=instagram',{timeout:15000});
+      if(await ctaPage.locator('#serviceRequested').inputValue()!=='Instagram 크리에이터 마케팅')
+        fail(igRoute,'format-neutral-prefill','General inquiry did not preserve platform context');
+      for(const format of ['Instagram Feed','Instagram Reels']){
+        await ctaPage.locator('#serviceRequested').selectOption(format);
+        if(await ctaPage.locator('#platform').inputValue()!=='Instagram'||await ctaPage.locator('#serviceRequested').inputValue()!==format)
+          fail(igRoute,'manual-instagram-format','Unable to select '+format);
+      }
+      if(await ctaPage.locator('input[name="source_case"]').inputValue()!=='service_instagram')
+        fail(igRoute,'format-attribution','Platform inquiry source changed');
     }
     await ctaPage.goto(BASE+'/services/#marketing-packages',{waitUntil:'domcontentloaded',timeout:45000});
     for(const item of serviceTests.filter(x=>x.key.startsWith('package-'))){
