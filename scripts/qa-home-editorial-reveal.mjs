@@ -29,10 +29,32 @@ const state=page=>page.evaluate(sel=>{
   };
 },targets);
 
+// Visit the same actual viewport positions in both sites. The site's smooth
+// scrolling is deliberately preserved; only the scripted traversal uses instant
+// scroll so a new request cannot cancel an unfinished animation every 40ms.
+const editorialGroups='#why-luen .luen-partnership-head,#why-luen .luen-why-row,#why-luen .luen-approach-link,'+
+  '#partner-creators .luen-partnership-head,#partner-creators .luen-creator-feature';
 const scrollThrough=async page=>{
-  const h=await page.evaluate(()=>document.documentElement.scrollHeight);
-  for(let y=0;y<=h;y+=300){await page.evaluate(v=>window.scrollTo(0,v),y);await page.waitForTimeout(40);}
+  const visited=new Set();
+  let count=0,steps=0,maxReached=false;
+  for(let y=0;steps<300;y+=300){
+    const requested=await page.evaluate(y=>Math.min(y,Math.max(0,document.documentElement.scrollHeight-innerHeight)),y);
+    await page.evaluate(top=>window.scrollTo({top,left:0,behavior:'instant'}),requested);
+    await page.waitForFunction(top=>Math.abs(scrollY-Math.min(top,Math.max(0,document.documentElement.scrollHeight-innerHeight)))<=3,requested,{timeout:5000});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const position=await page.evaluate(sel=>{
+      const groups=[...document.querySelectorAll(sel)];
+      return {count:groups.length,visited:groups.flatMap((el,i)=>{
+        const r=el.getBoundingClientRect();
+        return r.width>0&&r.height>0&&r.top<innerHeight*.85&&r.bottom>0?[i]:[];
+      }),atBottom:scrollY>=document.documentElement.scrollHeight-innerHeight-3};
+    },editorialGroups);
+    count=position.count;position.visited.forEach(i=>visited.add(i));steps++;
+    if(position.atBottom){maxReached=true;break;}
+  }
+  if(!maxReached||!count||visited.size!==count)throw Error('Incomplete scroll coverage '+JSON.stringify({steps,maxReached,visited:[...visited],count}));
   await page.waitForTimeout(1700);
+  return {steps,visited:visited.size,count,maxReached};
 };
 
 const browser=await chromium.launch({headless:true});
@@ -66,7 +88,7 @@ try{
           if(before.enhanced)failures.push(tag+': motion class present under '+mode);
           if(before.hidden.length)failures.push(tag+': hidden without motion '+JSON.stringify(before.hidden));
         }
-        await scrollThrough(page);
+        const coverage=await scrollThrough(page);
         const after=await state(page);
         if(after.hidden.length)failures.push(tag+': still hidden after full scroll '+JSON.stringify(after.hidden));
         if(after.clip&&after.clip!=='none'&&!/^inset\(0(px)?\)$/.test(after.clip))failures.push(tag+': portrait still clipped '+after.clip);
@@ -79,7 +101,7 @@ try{
           await page.locator('#why-luen').screenshot({path:path.join(dir,v.name+'-why-luen.jpg'),type:'jpeg',quality:60});
           await page.locator('#partner-creators').screenshot({path:path.join(dir,v.name+'-partner-creators.jpg'),type:'jpeg',quality:60});
         }
-        results.push({tag,count:before.count,hiddenBefore:before.hidden.length,hiddenAfter:after.hidden.length,clipBefore:before.clip,clipAfter:after.clip});
+        results.push({tag,count:before.count,hiddenBefore:before.hidden.length,hiddenAfter:after.hidden.length,clipBefore:before.clip,clipAfter:after.clip,coverage});
       }catch(e){failures.push(tag+': '+String(e.message).slice(0,280));}
       await context.close();
     }
