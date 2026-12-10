@@ -272,7 +272,16 @@ try{
           const journey=await page.evaluate(()=>({height:document.querySelector('main').scrollHeight,sections:[...document.querySelectorAll('main>section')].map(e=>({id:e.id||e.getAttribute('aria-labelledby'),height:Math.round(e.getBoundingClientRect().height)})),caseResults:document.querySelectorAll('.luen-case-result').length,process:document.querySelectorAll('.luen-showcase-process li').length,duplicateImages:(()=>{const src=[...document.querySelectorAll('.luen-core-media img,.luen-showcase-case img')].map(e=>e.getAttribute('src'));return src.length-new Set(src).size;})()}));
           if(journey.sections.length!==6||journey.caseResults!==3||journey.process!==4||journey.duplicateImages)fail(route,v.name,'Six-section sales journey: '+JSON.stringify(journey));
           console.log('LUEN_SERVICES_JOURNEY '+JSON.stringify({viewport:v.name,...journey}));
-          if(['desktop','mobile'].includes(v.name))await page.screenshot({path:path.join(screenshots,'services-full-'+v.name+'.jpg'),fullPage:true,type:'jpeg',quality:85,animations:'disabled'});
+          if(['desktop','mobile'].includes(v.name)){
+            await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+            await page.waitForFunction(()=>window.scrollY<2);
+            await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+            await page.screenshot({path:path.join(screenshots,'services-full-'+v.name+'.jpg'),fullPage:true,type:'jpeg',quality:85,animations:'disabled'});
+          }
+          const compact=await page.evaluate(()=>({width:innerWidth,caseCards:[...document.querySelectorAll('.luen-showcase-case')].map(e=>({height:Math.round(e.getBoundingClientRect().height),overflow:e.scrollWidth-e.clientWidth,display:getComputedStyle(e).display})),packages:[...document.querySelectorAll('#marketing-packages .luen-package-card')].map(e=>({height:Math.round(e.getBoundingClientRect().height),overflow:e.scrollWidth-e.clientWidth,tap:e.querySelector('a').getBoundingClientRect().height,display:getComputedStyle(e).display}))}));
+          if([...compact.caseCards,...compact.packages].some(e=>e.overflow>2)||compact.packages.some(e=>e.tap<43.5))fail(route,v.name,'Compact card overflow/tap: '+JSON.stringify(compact));
+          if(compact.width>=361&&compact.width<=560&&[...compact.caseCards,...compact.packages].some(e=>e.display!=='grid'))fail(route,v.name,'Compact mobile grid not active: '+JSON.stringify(compact));
+          console.log('LUEN_SERVICES_COMPACT '+JSON.stringify({viewport:v.name,...compact}));
           const structuredUrls=await page.locator('script[type="application/ld+json"]').evaluateAll(scripts=>{
             return scripts.flatMap(script=>{
               try{
