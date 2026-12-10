@@ -62,7 +62,7 @@ try{
        errors.push(label+': package tiers differ from current LUEN website '+JSON.stringify(tiers));
 
      if(await page.locator('.instagram-plan-card a[href="/services/#marketing-packages"]').count()!==1)errors.push(label+': separate package link missing');
-     if(info.requiredIds.some(x=>!x)||info.compare!==1||info.cases!==2||info.formatDetails!==3||info.measurement!==3||info.cardOverflow||info.faq<3||info.inquiry!=='/contact/?service=instagram-reels')
+     if(info.requiredIds.some(x=>!x)||info.compare!==1||info.cases!==2||info.formatDetails!==3||info.measurement!==3||info.cardOverflow||info.faq<3||info.inquiry!=='/contact/?service=instagram')
        errors.push(label+': key navigation, FAQ or sections missing');
      if(info.documentWidth>width+2)errors.push(label+': horizontal page overflow '+info.documentWidth+' > '+width);
      if(info.offscreen.length)errors.push(label+': offscreen content '+info.offscreen.join(','));
