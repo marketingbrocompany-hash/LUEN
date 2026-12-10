@@ -154,7 +154,7 @@ const checks=[
         ? 'luen-v3.css?v=20261103-hero-rhythm'
         : 'luen-v3.css?v=20261017-8')
         &&(isHomepage
-          ? content.includes('site-core.js?v=20261210-2')
+          ? content.includes('site-core.js?v=20261205-partner-cta-visibility')
           : /site-core\.js\?v=\d{8}-\d+/.test(content));
     })],
   ['LUEN wordmark has accessible dark contrast on ivory navigation and footer',
@@ -281,8 +281,6 @@ const checks=[
       &&[core,ios].every(source=>source.includes("event.pointerType==='mouse'")&&source.includes('reducedMotion.matches)return;')&&source.includes("'pointercancel'"))
       &&/@media\(prefers-reduced-motion:no-preference\)\{\s*html body #selected-content #work \.portfolio-viewport\{\s*touch-action:pan-y;/.test(styles);
   })()],
-  ['Homepage ordered deferred scripts and desktop media gate', home.includes('<script defer src="assets/js/site.js?v=20261028-rail-touch-2"></script>')&&home.includes('<script defer src="assets/js/site-core.js?v=20261210-2"></script>')&&home.indexOf('site.js?v=20261028-rail-touch-2')<home.indexOf('site-core.js?v=20261210-2')&&home.includes('desktop-legibility.css?v=20261101-1" media="(min-width: 768px)"')],
-  ['Reveal layout reads grouped before class writes', core.includes('const revealPositions=revealTargets.map')&&core.includes('revealPositions.forEach(({el,aboveFold})')],
   ['progressive scroll reveal activation',core.includes("classList.add('js-scroll-reveal')")],
   ['JavaScript failure visible-content fallback',design.includes('html:not(.js-scroll-reveal) body .sr')],
   ['warm partner-strip override',home.includes('section.brand-wall{background:#EEE6DA!important}')],

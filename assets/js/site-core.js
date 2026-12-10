@@ -168,13 +168,9 @@
           }
         });
       },{threshold:.08,rootMargin:'0px 0px -40px 0px'});
-      // Snapshot every geometry read before writing any reveal class.
-      // Interleaved reads and writes can force layout across the long homepage.
-      const revealBoundary=window.innerHeight+40;
-      const revealPositions=revealTargets.map(el=>({el,aboveFold:el.getBoundingClientRect().top<=revealBoundary}));
-      revealPositions.forEach(({el,aboveFold})=>{
+      revealTargets.forEach(el=>{
         /* Keep already visible/above-the-fold content from flashing away. */
-        if(aboveFold)el.classList.add('in');
+        if(el.getBoundingClientRect().top<=window.innerHeight+40)el.classList.add('in');
         else io.observe(el);
       });
       document.documentElement.classList.add('js-scroll-reveal');
