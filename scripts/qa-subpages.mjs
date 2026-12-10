@@ -236,6 +236,11 @@ try{
             const state=await readLazyImage(page,img);
             if(!state.decoded||!state.naturalWidth||state.width<=0||state.height<=0)fail(route,v.name,'Services showcase image: '+JSON.stringify(state));
           }
+          await page.locator('#core-services').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+          await page.waitForFunction(()=>!document.getElementById('floatCta')?.classList.contains('show'),{},{timeout:5000});
+          const anchor=await page.evaluate(()=>({top:document.getElementById('core-services').getBoundingClientRect().top,nav:document.getElementById('nav').getBoundingClientRect().bottom}));
+          if(anchor.top<anchor.nav-2)fail(route,v.name,'Core anchor behind fixed nav: '+JSON.stringify(anchor));
+          await page.screenshot({path:path.join(screenshots,'services-core-viewport-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.locator('#core-services').screenshot({path:path.join(screenshots,'services-core-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.locator('[aria-labelledby="services-proof-title"]').screenshot({path:path.join(screenshots,'services-cases-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.evaluate(()=>window.scrollTo(0,0));

@@ -34,3 +34,14 @@
 @media(max-width:820px){.luen-services-showcase .luen-core-grid,.luen-services-showcase .luen-objective-grid{grid-template-columns:1fr}.luen-services-showcase .luen-showcase-cases{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.luen-services-showcase .luen-showcase-cases{grid-template-columns:1fr}.luen-services-showcase .luen-core-card,.luen-services-showcase .luen-objective-card,.luen-services-showcase .luen-showcase-case{border-radius:18px}.luen-services-showcase .luen-format-list>div{padding:12px}.luen-services-showcase .luen-core-copy{gap:14px}.luen-services-showcase .luen-core-media figcaption{font-size:11px}}
 @media(max-width:360px){.luen-services-showcase .luen-format-list{grid-template-columns:1fr}}
+
+/* Keep the headline and action geometry stable during the font swap.
+   Explicit line breaks stay on desktop; narrower screens wrap naturally. */
+@media(min-width:1100px){
+  .luen-services-showcase .luen-page-hero h1{max-width:none;font-size:clamp(64px,5.6vw,80px);line-height:1.02;text-wrap:wrap;white-space:nowrap}
+  .luen-services-showcase .luen-page-hero-copy{grid-template-columns:minmax(0,1fr) minmax(420px,.84fr);gap:clamp(28px,4vw,64px);align-items:end}
+  .luen-services-showcase .luen-page-hero-copy p{min-height:3.64em}
+  .luen-services-showcase .luen-page-hero .luen-page-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .luen-services-showcase .luen-page-hero .luen-page-actions .btn{justify-content:center;min-width:0;min-height:50px;padding:0 8px;font-size:13px;white-space:nowrap}
+}
+.luen-services-showcase #marketing-packages,.luen-services-showcase #additional-platforms{scroll-margin-top:100px}
