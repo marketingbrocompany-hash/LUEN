@@ -21,14 +21,15 @@
   });
 
   // LUEN V10.8 — GA4 funnel tracking. No form field values or personal data are sent.
-  document.querySelectorAll('a.btn[href^="#"], a.nav-contact[href^="#"], a.case-inquiry-btn[href^="#"], a.faq-cta[href^="#"], a.float-cta[href^="#"]').forEach(link=>{
+  document.querySelectorAll('a.btn[href^="#"], a.nav-contact[href^="#"], a.case-inquiry-btn[href^="#"], a.faq-cta[href^="#"], a.float-cta[href^="#"], a[href="/contact"], a[href^="/contact/"], a[href^="/contact?"]').forEach(link=>{
     link.addEventListener('click',()=>{
       const href=link.getAttribute('href');
       if(!href||href==='#') return;
       const label=(link.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);
       track('cta_click',{
         cta_label:label,
-        target_section:href,
+        // Do not forward query strings or creator/service parameters to analytics.
+        target_section: /^\/contact(?:\/|\?|$)/.test(href)?'/contact/':href,
         page_path:window.location.pathname
       });
     });
