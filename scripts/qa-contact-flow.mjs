@@ -28,6 +28,9 @@ try{
         'name="privacy_consent"','name="overseas_transfer_consent"','name="_subject"']){
         if(!body.includes(key))fail(route,'payload','Expected form field absent: '+key);
       }
+      if(route==='/contact/'&&responseMode==='success'){
+        if(!body.includes('name="marketing_goal"')||!body.includes('name="service_requested"')||!body.includes('YouTube PPL'))fail(route,'payload','New optional selections missing');
+      }
       submittedNames.push(req.url().replace(/https:\/\/formspree\.io\/f\//,''));
       if(responseMode==='success')
         await r.fulfill({status:200,contentType:'application/json',
@@ -72,6 +75,7 @@ try{
         fail(route,'contact-method','Empty email and phone bypassed validation: '+JSON.stringify({invalid,posts}));
       // Restore valid email; submit with fake endpoint response. No real email.
       await page.locator('#email').fill('test@invalid.example');
+      if(route==='/contact/'){await page.locator('#marketingGoal').selectOption({label:'일본 시장 진출'});await page.locator('#serviceRequested').selectOption('YouTube PPL');}
       await form.locator('button[type="submit"]').click();
       await page.waitForTimeout(250);
       const success=await page.evaluate(()=>({
@@ -178,14 +182,18 @@ try{
         source:form.querySelector('input[name="source_case"]')?.value,
         note:form.querySelector('#selectedServiceNote')?.textContent?.trim(),
         visible:!form.querySelector('#selectedServiceNote')?.hidden,
-        creatorRequested:form.querySelector('#creatorRequested')?.value
+        creatorRequested:form.querySelector('#creatorRequested')?.value,
+        requestedService:form.querySelector('#serviceRequested')?.value
       }));
       if(selected.platform!==item.platform||selected.source!==item.source||
-        selected.note!=='선택한 상담 주제: '+item.name||!selected.visible||selected.creatorRequested)
+        selected.note!=='선택한 상담 주제: '+item.name||!selected.visible||selected.creatorRequested||selected.requestedService!==item.name)
         fail('/contact/','service-prefill',item.key+': '+JSON.stringify(selected));
       await inquiry.locator('#platform').selectOption('X');
       const isHidden=await inquiry.locator('#selectedServiceNote').isHidden();
-      if(!isHidden)fail('/contact/','manual-selection','Service tag not hidden after manual platform change');
+      if(!isHidden||await inquiry.locator('#serviceRequested').inputValue())fail('/contact/','manual-selection','Conflicting service selection not cleared');
+      await inquiry.locator('#serviceRequested').selectOption('YouTube PPL');
+      if(await inquiry.locator('#platform').inputValue()!=='YouTube')fail('/contact/','manual-service','Platform not synced to service');
+      if(await inquiry.locator('input[name="source_case"]').inputValue()!==item.source)fail('/contact/','entry-source','Original CTA attribution lost');
       await inquiry.close();
       outcomes.push({route:'/contact/?service='+item.key,platformPreselected:selected.platform===item.platform,contextShown:selected.visible,manualChangeWorks:isHidden,formSubmitted:false});
     }
@@ -220,6 +228,20 @@ try{
     if(!ikedaState.selected||ikedaState.source!=='creator_ikeda'||ikedaState.requested!=='池田真子 (이케다 마코)'||ikedaState.note!==ikedaState.requested)
       fail('/contact/','ikeda-inquiry','Ikeda intent lost: '+JSON.stringify(ikedaState));
     await ikeda.close();
+    for(const width of [320,390,768,1024,1440]){
+      const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+      await ctx.route(/^https:\/\/formspree\.io\//,r=>r.abort());
+      await ctx.route(/https:\/\/(www\.)?googletagmanager\.com\//,r=>r.abort());
+      await ctx.route(/https:\/\/(www\.)?google-analytics\.com\//,r=>r.abort());
+      const pg=await ctx.newPage();
+      try{
+        await pg.goto(BASE+'/contact/?service=package-youtube-instagram-plus',{waitUntil:'domcontentloaded',timeout:45000});
+        const layout=await pg.locator('#contactForm').evaluate(form=>({doc:document.documentElement.scrollWidth,mainHeight:document.querySelector('main').scrollHeight,steps:form.querySelectorAll('.luen-contact-step').length,service:form.querySelector('#serviceRequested').value,overflow:[...form.querySelectorAll('.field')].filter(e=>e.scrollWidth>e.clientWidth+2).length,small:[...form.querySelectorAll('.field input,.field select,.form-submit')].filter(e=>e.getBoundingClientRect().height<43.5).length}));
+        if(layout.doc>width+2||layout.steps!==3||layout.service!=='YOUTUBE × INSTAGRAM PLUS'||layout.overflow||layout.small)fail('/contact/','layout-'+width,JSON.stringify(layout));
+        console.log('LUEN_CONTACT_JOURNEY '+JSON.stringify({width,...layout}));
+        if([390,1440].includes(width)){await pg.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await pg.screenshot({path:path.join(dest,'contact-journey-'+width+'.jpg'),fullPage:true,type:'jpeg',quality:80,animations:'disabled'});}
+      }finally{await ctx.close();}
+    }
   }catch(e){fail('/contact/','service-cta-exception',String(e.message).slice(0,400));}
   await ctaContext.close();
 }finally{
