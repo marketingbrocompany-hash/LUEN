@@ -152,6 +152,15 @@ try{
             internalLinks:[...new Set(links.filter(h=>h && h.startsWith('/') && !h.startsWith('//')))]
           };
         });
+        if(['/services/','/services/japan-marketing/','/services/japan-creator-marketing/'].includes(route)){
+          const secondary=await page.locator('.luen-page-hero .luen-page-actions .btn-secondary, .luen-page-section:not(.luen-page-section--ink) .luen-page-actions .btn-secondary').evaluateAll(els=>els.map(e=>{
+            const style=getComputedStyle(e);
+            const lum=c=>{const v=c.match(/[0-9.]+/g)?.slice(0,3).map(Number);if(!v||v.length!==3)return NaN;return v.map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);};
+            const a=lum(style.color),b=lum(style.backgroundColor);
+            return {text:e.textContent.trim(),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),height:e.getBoundingClientRect().height};
+          }));
+          if(!secondary.length||secondary.some(x=>!Number.isFinite(x.ratio)||x.ratio<4.5||x.height<43.5))fail(route,v.name,'Secondary CTA contrast/size: '+JSON.stringify(secondary));
+        }
         const status=response?.status()||0;
         const prefix='HTTP '+status+' / ';
         if(status!==200)fail(route,v.name,prefix+'Page did not return OK');

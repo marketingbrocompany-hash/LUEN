@@ -23,3 +23,15 @@ html body #services .luen-service-catalog-links a:hover{text-decoration:underlin
 html body #services .luen-service-catalog-links a:focus-visible{outline:2px solid #B9552A;outline-offset:3px;}
 .luen-package-card a{min-height:44px;display:flex;align-items:center;box-sizing:border-box;}
 @media(max-width:560px){html body #services .luen-service-catalog-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;}html body #services .luen-service-catalog-links a{min-width:0;overflow-wrap:anywhere;font-size:13px;}}
+
+/* Visual review: terms before options and legible secondary actions. */
+.luen-package-note{margin:0 0 22px;padding:12px 16px;border-left:2px solid var(--luen-orange);background:#F7F2E9;color:#3A302A;font-size:14px;}
+#marketing-packages .luen-package-card>span{font-size:13px;letter-spacing:0;color:#57443B;}
+#marketing-packages .luen-package-card--featured>span{color:#A74722;}
+#marketing-packages .luen-package-card h3{min-height:2.5em;}
+@media(max-width:1050px){#marketing-packages .luen-package-card h3{min-height:0;}}
+.luen-subpage .luen-page-hero .luen-page-actions .btn-secondary,
+.luen-subpage .luen-page-section:not(.luen-page-section--ink) .luen-page-actions .btn-secondary{color:#3A302A;background:#F7F2E9;border:1px solid #9B8B80;min-height:44px;}
+.luen-subpage .luen-page-hero .luen-page-actions .btn-secondary:hover,
+.luen-subpage .luen-page-section:not(.luen-page-section--ink) .luen-page-actions .btn-secondary:hover{color:#A74722;border-color:#A74722;}
+.luen-subpage .luen-page-actions .btn-secondary:focus-visible{outline:2px solid #A74722;outline-offset:3px;}

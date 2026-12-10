@@ -140,6 +140,10 @@ try{
       if(report.cards.length!==4||new Set(report.cards.map(x=>x.left)).size!==cols||report.docWidth>width+2)errors.push(label+': package grid geometry '+JSON.stringify(report));
       for(const [i,e] of expected.entries()){const c=report.cards[i];if(!c||c.name!==e[0]||c.price!==e[1]||c.count!==e[2]||c.vat!=='부가세 별도'||c.href!=='/contact/?service='+e[3]||c.tap<43.5||c.left<0||c.right>width+2||c.overflow>2)errors.push(label+': package content/tap/overflow mismatch '+JSON.stringify(c));}
       if(!['1만~5만 명','부가세 별도','2차 활용은 담당자 문의'].every(x=>report.note?.includes(x)))errors.push(label+': missing package common terms');
+      const noteBefore=await page.locator('#marketing-packages').evaluate(e=>Boolean(e.querySelector('.luen-package-note').compareDocumentPosition(e.querySelector('.luen-package-grid'))&Node.DOCUMENT_POSITION_FOLLOWING));
+      if(!noteBefore)errors.push(label+': package terms must precede cards');
+      await page.locator('#marketing-packages .luen-package-card').first().scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>!document.getElementById('floatCta')?.classList.contains('show'),{},{timeout:5000});
       if(['mobile','desktop'].includes(label))await page.locator('#marketing-packages').screenshot({path:path.join(output,'catalog-'+label+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
       console.log('LUEN_PACKAGE_CATALOG_QA '+JSON.stringify({label,width,columns:cols,cards:report.cards.length,docWidth:report.docWidth}));
     }catch(e){errors.push(label+': package catalog exception '+String(e.message).slice(0,280))}
