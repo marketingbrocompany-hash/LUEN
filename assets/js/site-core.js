@@ -223,7 +223,11 @@
   const loopVisibilityObserver='IntersectionObserver' in window?new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
       const controller=loopControllers.get(entry.target);
-      if(!controller)return;
+      if(!controller){
+        // Defer first measurement and clone creation until the rail is near the viewport.
+        if(entry.isIntersecting&&!reducedMotion.matches)setupLoopStrip(entry.target);
+        return;
+      }
       controller.visible=entry.isIntersecting;
       if(controller.visible)startLoop(entry.target);else stopLoop(entry.target);
     });
@@ -320,7 +324,18 @@
     if(viewport.closest('#selected-content'))enableLoopDrag(viewport);
     if(loopVisibilityObserver)loopVisibilityObserver.observe(viewport);else startLoop(viewport);
   }
-  function initLoopStrips(){document.querySelectorAll('[data-loop-strip]').forEach(setupLoopStrip);}
+  function initLoopStrips(){
+    document.querySelectorAll('[data-loop-strip]').forEach(viewport=>{
+      // Keep the existing rebuild / reduced-motion cleanup for initialized rails.
+      // Unvisited rails need only observation, not geometry reads or DOM copies.
+      if(loopVisibilityObserver&&!loopControllers.has(viewport)){
+        if(reducedMotion.matches)loopVisibilityObserver.unobserve(viewport);
+        else loopVisibilityObserver.observe(viewport);
+        return;
+      }
+      setupLoopStrip(viewport);
+    });
+  }
   /* Respond to OS reduced-motion changes while the page remains open. */
   let lastReducedMotion=reducedMotion.matches;
   const syncLoopMotionPreference=()=>{
