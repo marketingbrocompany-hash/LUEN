@@ -224,6 +224,64 @@ try{
           if(dotted.length)fail(route,v.name,'Heading ends in period: '+dotted.join(' | '));
         }
         if(route==='/services/'){
+          const showcase=await page.evaluate(()=>{
+            const ids=['marketing-objectives','core-services','additional-platforms','media-partnership','selected-works','marketing-packages','how-we-work'];
+            const sections=ids.map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1);
+            const cards=[...document.querySelectorAll('.luen-core-card')],cases=[...document.querySelectorAll('.luen-showcase-case')];
+            const links=[...document.querySelectorAll('.luen-core-link,.luen-showcase-jump a,.luen-objective-card,.luen-objective-guide,.luen-showcase-case')];
+            return {sections,core:cards.length,cases:cases.length,cols:new Set(cards.map(c=>Math.round(c.getBoundingClientRect().left))).size,taps:links.map(a=>({href:a.getAttribute('href'),height:a.getBoundingClientRect().height})),overflow:[...cards,...cases].filter(c=>c.scrollWidth>c.clientWidth+2).length};
+          });
+          if(showcase.core!==2||showcase.cases!==3||showcase.cols!==(v.width>820?2:1)||showcase.overflow||showcase.sections.some((x,i)=>i>0&&x<=showcase.sections[i-1])||showcase.taps.some(x=>x.height<43.5))fail(route,v.name,'Services showcase geometry/order: '+JSON.stringify(showcase));
+          for(const img of await page.locator('.luen-core-media img,.luen-showcase-case img').all()){
+            const state=await readLazyImage(page,img);
+            if(!state.decoded||!state.naturalWidth||state.width<=0||state.height<=0)fail(route,v.name,'Services showcase image: '+JSON.stringify(state));
+          }
+          await page.locator('#core-services').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+          await page.waitForFunction(()=>!document.getElementById('floatCta')?.classList.contains('show'),{},{timeout:5000});
+          const anchor=await page.evaluate(()=>({top:document.getElementById('core-services').getBoundingClientRect().top,nav:document.getElementById('nav').getBoundingClientRect().bottom}));
+          if(anchor.top<anchor.nav-2)fail(route,v.name,'Core anchor behind fixed nav: '+JSON.stringify(anchor));
+          await page.screenshot({path:path.join(screenshots,'services-core-viewport-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          await page.locator('#core-services').screenshot({path:path.join(screenshots,'services-core-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          await page.locator('[aria-labelledby="services-proof-title"]').screenshot({path:path.join(screenshots,'services-cases-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          await page.evaluate(()=>window.scrollTo(0,0));
+          const media=page.locator('#media-partnership');
+          await media.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+          await page.waitForFunction(()=>!document.getElementById('floatCta')?.classList.contains('show'),{},{timeout:5000});
+          const guide=await media.evaluate(e=>({width:e.querySelector('.luen-guidebook-feature').getBoundingClientRect().width,overflow:e.querySelector('.luen-guidebook-feature').scrollWidth-e.querySelector('.luen-guidebook-feature').clientWidth,link:e.querySelector('a').getAttribute('href'),tap:e.querySelector('a').getBoundingClientRect().height,visual:e.querySelector('[data-guidebook-main]').getBoundingClientRect().width}));
+          if(guide.overflow>2||guide.link!=='/contact/?service=travel-guidebook'||guide.tap<43.5||guide.visual<100)fail(route,v.name,'Guidebook feature geometry/link: '+JSON.stringify(guide));
+          const tabs=media.locator('[data-guidebook-src]');
+          const mainImage=media.locator('[data-guidebook-main]');
+          if(await tabs.count()!==3)fail(route,v.name,'Guidebook expected three sample buttons');
+          else{
+            for(let i=0;i<3;i++){
+              await tabs.nth(i).click();
+              await page.waitForFunction(i=>{const g=document.querySelector('[data-guidebook-gallery]'),a=[...g.querySelectorAll('[data-guidebook-src]')],im=g.querySelector('[data-guidebook-main]');return a[i].getAttribute('aria-pressed')==='true'&&a.filter(b=>b.getAttribute('aria-pressed')==='true').length===1&&im.getAttribute('src')===a[i].dataset.guidebookSrc&&im.complete&&im.naturalWidth>0&&g.querySelector('[data-guidebook-caption]').textContent.includes(a[i].dataset.guidebookLabel);},i,{timeout:10000});
+              if((await tabs.nth(i).boundingBox()).height<43.5)fail(route,v.name,'Guidebook tab tap target');
+            }
+            await tabs.nth(2).press('Home');
+            await page.waitForFunction(()=>document.querySelector('[data-guidebook-src]').getAttribute('aria-pressed')==='true');
+            await tabs.nth(0).press('ArrowRight');
+            await page.waitForFunction(()=>document.querySelectorAll('[data-guidebook-src]')[1].getAttribute('aria-pressed')==='true');
+            await tabs.nth(1).press('Home');
+            await page.waitForFunction(()=>{const im=document.querySelector('[data-guidebook-main]');return im.complete&&im.naturalWidth>0&&im.getAttribute('src').endsWith('editorial-01.webp');});
+            const fit=await mainImage.evaluate(el=>getComputedStyle(el).objectFit);
+            if(fit!=='contain')fail(route,v.name,'Guidebook spread must be fully visible');
+          }
+          await media.screenshot({path:path.join(screenshots,'services-media-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          await page.evaluate(()=>window.scrollTo(0,0));
+          const journey=await page.evaluate(()=>({height:document.querySelector('main').scrollHeight,sections:[...document.querySelectorAll('main>section')].map(e=>({id:e.id||e.getAttribute('aria-labelledby'),height:Math.round(e.getBoundingClientRect().height)})),caseResults:document.querySelectorAll('.luen-case-result').length,process:document.querySelectorAll('.luen-showcase-process li').length,duplicateImages:(()=>{const src=[...document.querySelectorAll('.luen-core-media img,.luen-showcase-case img')].map(e=>e.getAttribute('src'));return src.length-new Set(src).size;})()}));
+          if(journey.sections.length!==6||journey.caseResults!==3||journey.process!==4||journey.duplicateImages)fail(route,v.name,'Six-section sales journey: '+JSON.stringify(journey));
+          console.log('LUEN_SERVICES_JOURNEY '+JSON.stringify({viewport:v.name,...journey}));
+          if(['desktop','mobile'].includes(v.name)){
+            await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+            await page.waitForFunction(()=>window.scrollY<2);
+            await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+            await page.screenshot({path:path.join(screenshots,'services-full-'+v.name+'.jpg'),fullPage:true,type:'jpeg',quality:85,animations:'disabled'});
+          }
+          const compact=await page.evaluate(()=>({width:innerWidth,caseCards:[...document.querySelectorAll('.luen-showcase-case')].map(e=>({height:Math.round(e.getBoundingClientRect().height),overflow:e.scrollWidth-e.clientWidth,display:getComputedStyle(e).display})),packages:[...document.querySelectorAll('#marketing-packages .luen-package-card')].map(e=>({height:Math.round(e.getBoundingClientRect().height),overflow:e.scrollWidth-e.clientWidth,tap:e.querySelector('a').getBoundingClientRect().height,display:getComputedStyle(e).display}))}));
+          if([...compact.caseCards,...compact.packages].some(e=>e.overflow>2)||compact.packages.some(e=>e.tap<43.5))fail(route,v.name,'Compact card overflow/tap: '+JSON.stringify(compact));
+          if(compact.width>=361&&compact.width<=560&&[...compact.caseCards,...compact.packages].some(e=>e.display!=='grid'))fail(route,v.name,'Compact mobile grid not active: '+JSON.stringify(compact));
+          console.log('LUEN_SERVICES_COMPACT '+JSON.stringify({viewport:v.name,...compact}));
           const structuredUrls=await page.locator('script[type="application/ld+json"]').evaluateAll(scripts=>{
             return scripts.flatMap(script=>{
               try{

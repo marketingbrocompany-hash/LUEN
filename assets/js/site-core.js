@@ -43,6 +43,7 @@
   const servicesSection=document.querySelector('#services.luen-services-editorial');
   const faqCta=document.querySelector('#faq .faq-cta');
   const packageSection=document.getElementById('marketing-packages');
+  const showcaseSections=[...document.querySelectorAll('body.luen-services-showcase [data-showcase-cta-exclude]')];
   const scrollProgress=document.getElementById('scrollProgress');
   let contactVisible=false;
   let ticking=false;
@@ -77,7 +78,11 @@
     // Preserve package-specific inquiry links without the floating CTA overlay.
     const packageRect=packageSection?.getBoundingClientRect();
     const packagesVisible=Boolean(packageRect&&packageRect.top<window.innerHeight&&packageRect.bottom>0);
-    floatCta.classList.toggle('show',pastHero&&!heroCtaVisible&&!contactVisible&&!galleryVisible&&!partnerVisible&&!servicesVisible&&!faqCtaVisible&&!packagesVisible);
+    const showcaseVisible=showcaseSections.some(section=>{
+      const r=section.getBoundingClientRect();
+      return r.top<window.innerHeight&&r.bottom>0;
+    });
+    floatCta.classList.toggle('show',pastHero&&!heroCtaVisible&&!contactVisible&&!galleryVisible&&!partnerVisible&&!servicesVisible&&!faqCtaVisible&&!packagesVisible&&!showcaseVisible);
   }
 
   if(contactSection&&'IntersectionObserver' in window){

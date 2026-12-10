@@ -41,7 +41,10 @@ try{
          cards:cards.length,
          cardLabels:cards.map(e=>e.querySelector('h3')?.textContent.trim()),
          requiredIds:['youtube-types','yt-title','yt-cta-title'].map(id=>!!document.getElementById(id)),
-         compare:document.querySelectorAll('.yt-compare').length,
+         compare:document.querySelectorAll('.yt-format-details').length,
+         measurement:document.querySelectorAll('.yt-measure-grid article').length,
+         mainHeight:document.querySelector('main').scrollHeight,
+         cardOverflow:cards.some(x=>x.scrollWidth>x.clientWidth+2),
          faq:document.querySelectorAll('main details').length,
          inquiry:document.querySelector('.luen-page-cta a')?.getAttribute('href'),
          brokenImages:imgs.filter(x=>x.complete && x.naturalWidth===0).map(x=>x.getAttribute('src')),
@@ -53,7 +56,7 @@ try{
      if(info.cards!==3||!info.cardLabels.includes('브랜디드 콘텐츠')||!info.cardLabels.includes('PPL 콘텐츠')||!info.cardLabels.includes('채널별 개별 견적'))
        errors.push(label+': missing product cards '+JSON.stringify(info.cardLabels));
      if(await page.locator('.yt-type-card a[href="/services/#marketing-packages"]').count()!==1)errors.push(label+': separate package link missing');
-     if(info.requiredIds.some(x=>!x)||info.compare!==1||info.faq<3||info.inquiry!=='/contact/?service=youtube-longform')
+     if(info.requiredIds.some(x=>!x)||info.compare!==3||info.measurement!==3||info.cardOverflow||info.faq<3||info.inquiry!=='/contact/?service=youtube-longform')
        errors.push(label+': key navigation, FAQ or sections missing');
      if(info.documentWidth>width+2)errors.push(label+': horizontal page overflow '+info.documentWidth+' > '+width);
      if(info.offscreen.length)errors.push(label+': offscreen content '+info.offscreen.join(','));
@@ -113,10 +116,10 @@ try{
        }
      }
      if(jsErrors.length)errors.push(label+': JS errors '+[...new Set(jsErrors)].join(';'));
-     if(['mobile','desktop'].includes(label))await page.screenshot({
+     if(['mobile','desktop'].includes(label)){await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.waitForFunction(()=>window.scrollY<2);await page.screenshot({
        path:path.join(output,label+'.jpg'),type:'jpeg',quality:70,fullPage:true,animations:'disabled'
-     });
-     results.push({label,viewport:width+'x'+height,documentWidth:info.documentWidth,cards:info.cards,brokenImages:info.brokenImages.length,jsErrors:jsErrors.length});
+     });}
+     results.push({label,viewport:width+'x'+height,documentWidth:info.documentWidth,mainHeight:info.mainHeight,cards:info.cards,brokenImages:info.brokenImages.length,jsErrors:jsErrors.length});
    }catch(e){errors.push(label+': exception '+String(e.message).slice(0,280))}
    await context.close();
  }
