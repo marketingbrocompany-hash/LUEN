@@ -50,12 +50,13 @@ try{
        };
      });
      if(!info.title.includes('인스타그램'))errors.push(label+': wrong page title '+info.title);
-     if(info.cards!==3||!info.cardLabels.includes('베이직')||!info.cardLabels.includes('스탠다드')||!info.cardLabels.includes('프리미엄'))
+     if(info.cards!==3||!info.cardLabels.includes('Reels')||!info.cardLabels.includes('Feed')||!info.cardLabels.includes('Reels 패키지'))
        errors.push(label+': missing product cards '+JSON.stringify(info.cardLabels));
      const tiers=await page.locator('.instagram-plan-card strong').allTextContents();
-     if(tiers.length!==3||!tiers[0].includes('5인')||!tiers[1].includes('10인')||!tiers[2].includes('맞춤 협의'))
+     if(tiers.length!==3||tiers[0]!=='크리에이터별 개별 견적'||tiers[1]!=='크리에이터별 개별 견적'||tiers[2]!=='250만 원부터 · 부가세 별도')
        errors.push(label+': package tiers differ from current LUEN website '+JSON.stringify(tiers));
 
+     if(await page.locator('.instagram-plan-card a[href="/services/#marketing-packages"]').count()!==1)errors.push(label+': separate package link missing');
      if(info.requiredIds.some(x=>!x)||info.compare!==1||info.faq<3||info.inquiry!=='/contact/?service=instagram-reels')
        errors.push(label+': key navigation, FAQ or sections missing');
      if(info.documentWidth>width+2)errors.push(label+': horizontal page overflow '+info.documentWidth+' > '+width);

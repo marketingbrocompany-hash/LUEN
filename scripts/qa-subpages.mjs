@@ -212,7 +212,7 @@ try{
               try{
                 const json=JSON.parse(script.textContent||'{}');
                 return json['@type']==='ItemList'
-                  ? (json.itemListElement||[]).filter(x=>x.name==='Instagram Reels').map(x=>x.url)
+                  ? (json.itemListElement||[]).filter(x=>x.name==='Instagram Reels / Feed').map(x=>x.url)
                   : [];
               }catch{return [];}
             });

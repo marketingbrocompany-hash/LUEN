@@ -49,9 +49,10 @@ try{
          cardRects:cards.map(x=>({left:Math.round(x.getBoundingClientRect().left),top:Math.round(x.getBoundingClientRect().top)}))
        };
      });
-     if(!info.title.includes('롱폼'))errors.push(label+': wrong page title '+info.title);
-     if(info.cards!==3||!info.cardLabels.includes('브랜디드 콘텐츠')||!info.cardLabels.includes('PPL 콘텐츠')||!info.cardLabels.includes('롱폼 크리에이터 8인 패키지'))
+     if(!info.title.includes('일본 유튜버 섭외'))errors.push(label+': wrong page title '+info.title);
+     if(info.cards!==3||!info.cardLabels.includes('브랜디드 콘텐츠')||!info.cardLabels.includes('PPL 콘텐츠')||!info.cardLabels.includes('채널별 개별 견적'))
        errors.push(label+': missing product cards '+JSON.stringify(info.cardLabels));
+     if(await page.locator('.yt-type-card a[href="/services/#marketing-packages"]').count()!==1)errors.push(label+': separate package link missing');
      if(info.requiredIds.some(x=>!x)||info.compare!==1||info.faq<3||info.inquiry!=='/contact/?service=youtube-longform')
        errors.push(label+': key navigation, FAQ or sections missing');
      if(info.documentWidth>width+2)errors.push(label+': horizontal page overflow '+info.documentWidth+' > '+width);

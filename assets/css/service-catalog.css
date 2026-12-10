@@ -15,3 +15,11 @@
 .luen-platform-grid .luen-package-card h3{min-height:0;}
 @media(max-width:1050px){.luen-package-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.luen-package-card h3{min-height:0;}}
 @media(max-width:560px){.luen-package-grid{grid-template-columns:1fr;}.luen-package-card{border-radius:18px;}}
+
+/* Keep homepage cards editorial and place navigation in a separate accessible row. */
+html body #services .luen-service-catalog-links{display:flex;position:static;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:flex-start;margin:12px 0 20px;padding:0;background:transparent;border:0;box-shadow:none;min-height:0;width:auto;}
+html body #services .luen-service-catalog-links a{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 0;box-sizing:border-box;font-size:14px;line-height:1.5;color:#4A423C;text-decoration:none;font-weight:600;}
+html body #services .luen-service-catalog-links a:hover{text-decoration:underline;}
+html body #services .luen-service-catalog-links a:focus-visible{outline:2px solid #B9552A;outline-offset:3px;}
+.luen-package-card a{min-height:44px;display:flex;align-items:center;box-sizing:border-box;}
+@media(max-width:560px){html body #services .luen-service-catalog-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;}html body #services .luen-service-catalog-links a{min-width:0;overflow-wrap:anywhere;font-size:13px;}}
