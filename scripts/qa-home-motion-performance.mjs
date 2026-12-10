@@ -33,6 +33,15 @@ try{
      if(response?.status()!==200)throw Error('HTTP '+response?.status());
      await page.waitForLoadState('load',{timeout:35000});
      await page.waitForTimeout(450);
+     // Test the initial top fold before scrolling: distant rails should not
+     // clone cards; originals must remain in the document and become animated on visit.
+     const initial=await page.locator('[data-loop-strip]').evaluateAll(rails=>rails.map(el=>{
+       const r=el.getBoundingClientRect();
+       return {far:r.top>innerHeight+300,clones:el.querySelectorAll('.loop-clone').length,
+         originals:el.querySelectorAll('.loop-set:not(.loop-clone)').length};
+     }));
+     if(initial.length!==3||!initial.some(x=>x.far)||initial.some(x=>x.originals!==1||(x.far&&x.clones!==0)))
+       failures.push(v.name+': offscreen rail initialized early or originals missing '+JSON.stringify(initial));
      // Preserve CTA conversion elsewhere, but never cover portfolio video stills
      // on mobile. Use actual page geometry rather than simulated component state.
      await page.evaluate(()=>{
@@ -74,12 +83,12 @@ try{
      }else if(!afterGalleryCta)failures.push(v.name+': desktop floating CTA failed to return after gallery');
      const strips=page.locator('[data-loop-strip]');
      if(await strips.count()!==3)throw Error('Expected three moving rails, got '+await strips.count());
-     const before=await page.locator('.loop-clone').count();
-     if(before<3)failures.push(v.name+': expected moving loop clones; got '+before);
+     const before=initial.reduce((sum,x)=>sum+x.clones,0);
      const paths=[];
      for(let i=0;i<3;i++){
        const strip=strips.nth(i);
        await strip.scrollIntoViewIfNeeded({timeout:10000});
+       await strip.locator('.loop-clone').first().waitFor({state:'attached',timeout:9000});
        await page.waitForTimeout(200);
        const read=()=>strip.locator('.loop-track').evaluate(el=>getComputedStyle(el).transform);
        const a=await read();
@@ -134,7 +143,7 @@ try{
        path:path.join(dir,v.name+'-first-fold.jpg'),type:'jpeg',quality:70,animations:'disabled'
      });
      if(errs.length)failures.push(v.name+': JS errors '+[...new Set(errs)].join(';'));
-     results.push({viewport:v.name,initialClones:before,rails:paths,reducedClones:reduced.clones,restoredClones:restored,jsErrors:errs.length});
+     results.push({viewport:v.name,initialClones:before,initialRails:initial,rails:paths,reducedClones:reduced.clones,restoredClones:restored,jsErrors:errs.length});
    }catch(e){failures.push(v.name+': '+String(e.message).slice(0,280));}
    await context.close();
  }
