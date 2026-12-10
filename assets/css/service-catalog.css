@@ -1,0 +1,17 @@
+/* Service catalogue: scoped to the existing LUEN design tokens. */
+.luen-package-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.5vw,22px);}
+.luen-package-card{min-width:0;display:flex;flex-direction:column;gap:12px;padding:clamp(18px,2vw,28px);border:1px solid var(--luen-line);border-radius:24px;background:var(--luen-canvas);color:var(--luen-ink);}
+.luen-package-card--featured{border:2px solid var(--luen-orange);}
+.luen-package-card>span{color:var(--luen-ink-soft);font-size:11px;font-weight:700;letter-spacing:.05em;}
+.luen-package-card--featured>span{color:var(--luen-orange);}
+.luen-package-card h3{font-size:clamp(17px,1.7vw,23px);line-height:1.25;overflow-wrap:anywhere;margin:0;min-height:3.75em;}
+.luen-package-card .luen-package-price{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.05em;line-height:1.15;}
+.luen-package-card small{font-size:12px;color:var(--luen-muted);}
+.luen-package-card p{font-size:14px;line-height:1.65;margin:0;color:var(--luen-ink-soft);}
+.luen-package-card .luen-package-count{border-top:1px solid var(--luen-line);padding-top:12px;font-weight:700;color:var(--luen-ink);}
+.luen-package-card a{margin-top:auto;display:inline-block;padding-top:12px;font-weight:700;color:var(--luen-ink);}
+.luen-package-card a:focus-visible{outline:2px solid var(--luen-orange);outline-offset:4px;}
+.luen-package-note{font-size:14px;line-height:1.75;margin-top:24px;color:var(--luen-ink-soft);}
+.luen-platform-grid .luen-package-card h3{min-height:0;}
+@media(max-width:1050px){.luen-package-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.luen-package-card h3{min-height:0;}}
+@media(max-width:560px){.luen-package-grid{grid-template-columns:1fr;}.luen-package-card{border-radius:18px;}}
