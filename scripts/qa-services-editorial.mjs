@@ -44,7 +44,7 @@ for(const engine of [chromium,webkit]){
       viewport:window.innerWidth,documentWidth:document.documentElement.scrollWidth,
       section:r(section),header:section.querySelector('h2')?.textContent?.trim(),
       intro:section.querySelector('.luen-services-editorial-intro')?.textContent?.trim(),
-      cards:a,links:[...section.querySelectorAll('.luen-service-help a')].map(x=>x.getAttribute('href')),
+      cards:a,links:[...section.querySelectorAll('.luen-service-help a')].map(x=>x.getAttribute('href')),catalogLinks:[...section.querySelectorAll('.luen-service-catalog-links a')].map(e=>({href:e.getAttribute('href'),height:r(e)?.height,rect:r(e)})),
       singleCTA:(()=>{const e=section.querySelector('.luen-service-unified-cta');const arrow=e?.querySelector('span');return {visible:!!e?.getClientRects().length,href:e?.getAttribute('href'),label:e?.textContent?.trim(),height:r(e)?.height,rect:r(e),background:e?getComputedStyle(e).backgroundColor:null,arrowColor:arrow?getComputedStyle(arrow).color:null};})(),
       floatingCTAInSection:document.getElementById('floatCta')?.classList.contains('show'),
       media:section.querySelectorAll('img,picture,video,iframe,canvas').length,
@@ -59,9 +59,9 @@ for(const engine of [chromium,webkit]){
     if(sample.cards.length!==3||sample.media!==0)errors.push(label+' missing 3 cards or found media');
     if(sample.header!=='SERVICES'||!sample.intro||!sample.why||!sample.archive)
       errors.push(label+' section structure missing');
-    const expected=['YouTube','Instagram','TikTok'];
-    const formats=[['롱폼','PPL','브랜디드','쇼츠'],['피드','릴스'],['단편 숏폼','시리즈형 숏폼']];
-    const messages=['브랜드의 이야기를 깊게.','다양한 시선으로 넓게.','하나의 이야기로 이어가다.'];
+    const expected=['YouTube','Instagram','확장 플랫폼'];
+    const formats=[['PPL','브랜디드'],['피드','릴스'],['TikTok','X','Threads','Ameba Blog']];
+    const messages=['브랜드의 이야기를 깊게.','다양한 시선으로 넓게.','목표에 맞춰 채널을 확장하다.'];
     for(const [i,c] of sample.cards.entries()){
      if(c.title!==expected[i]||c.cardLinkCount!==0||c.imgs)
        errors.push(label+' card '+i+' missing title, contains unwanted CTA or contains media');
@@ -84,6 +84,8 @@ for(const engine of [chromium,webkit]){
     }
     if(sample.links.length!==1||sample.links[0]!=='/contact/'||!sample.singleCTA.visible||sample.singleCTA.height<42||!sample.singleCTA.label.includes('프로젝트 상담하기'))
       errors.push(label+' expected one accessible project CTA: '+JSON.stringify({links:sample.links,cta:sample.singleCTA}));
+    const expectedLinks=['/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/','/services/#marketing-packages','/services/#additional-platforms','/services/japan-marketing/'];
+    if(sample.catalogLinks.length!==5 || expectedLinks.some(h=>!sample.catalogLinks.some(e=>e.href===h&&e.height>=43.5&&e.rect.right<=width+2&&e.rect.x>=-2)))errors.push(label+' catalogue navigation links missing, too small or offscreen: '+JSON.stringify(sample.catalogLinks));
     if(sample.singleCTA.rect?.right>width+2)
       errors.push(label+' project CTA extends beyond viewport');
     if(sample.singleCTA.arrowColor!=='rgb(255, 249, 241)' || sample.singleCTA.background!=='rgb(185, 85, 42)')

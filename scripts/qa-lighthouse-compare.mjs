@@ -8,7 +8,9 @@ fs.mkdirSync(dir,{recursive:true});
 const chrome=chromium.executablePath();
 const cli=path.resolve('node_modules/.bin/lighthouse');
 if(!fs.existsSync(chrome)||!fs.existsSync(cli))throw Error('Missing playwright chromium or lighthouse');
-const ports={base:'http://127.0.0.1:4173/',candidate:'http://127.0.0.1:4174/'};
+const route=process.env.LUEN_LH_ROUTE||'/';
+if(!['/','/services/','/services/japan-marketing/'].includes(route))throw Error('Unexpected Lighthouse route');
+const ports={base:'http://127.0.0.1:4173'+route,candidate:'http://127.0.0.1:4174'+route};
 const runs=[],errors=[];
 for(const device of ['mobile','desktop'])for(let i=1;i<=(device==='mobile'?3:2);i++){
   for(const site of i%2?['base','candidate']:['candidate','base']){
@@ -17,7 +19,14 @@ for(const device of ['mobile','desktop'])for(let i=1;i<=(device==='mobile'?3:2);
       '--output=json','--output-path='+prefix,
       '--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage',
       '--throttling-method=simulate',device==='desktop'?'--preset=desktop':'--form-factor=mobile'];
-    const r=spawnSync(cli,args,{env:{...process.env,CHROME_PATH:chrome},timeout:150000,encoding:'utf8',maxBuffer:6*1024*1024});
+    const options={env:{...process.env,CHROME_PATH:chrome},timeout:150000,encoding:'utf8',maxBuffer:6*1024*1024};
+    let r=spawnSync(cli,args,options);
+    // A single infrastructure timeout may be retried, never a low score.
+    if(r.error?.code==='ETIMEDOUT'){
+      console.warn('LUEN_LH_TIMEOUT_RETRY '+device+'/'+i+'/'+site);
+      for(const p of [prefix,prefix+'.report.json'])if(fs.existsSync(p))fs.unlinkSync(p);
+      r=spawnSync(cli,args,options);
+    }
     // With a single --output=json, Lighthouse writes exactly --output-path (no suffix).
     const report=fs.existsSync(prefix)?prefix:prefix+'.report.json';
     if(r.status!==0||!fs.existsSync(report)){
@@ -51,7 +60,7 @@ for(const device of ['mobile','desktop']){
   }
   summary.push(row);
 }
-const report={baseSha:process.env.LUEN_BASE_SHA,candidateSha:process.env.LUEN_CANDIDATE_SHA,
+const report={route,baseSha:process.env.LUEN_BASE_SHA,candidateSha:process.env.LUEN_CANDIDATE_SHA,
   note:'Same GitHub runner, local HTTP, simulated Lighthouse throttling. Not real-user INP.',summary,runs,errors};
 fs.writeFileSync(path.join(dir,'summary.json'),JSON.stringify(report,null,2));
 console.log('LUEN_LIGHTHOUSE_COMPARISON '+JSON.stringify(summary));

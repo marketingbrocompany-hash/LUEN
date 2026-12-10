@@ -184,6 +184,7 @@
                 <option value="Instagram">Instagram</option>
                 <option value="TikTok">TikTok</option>
                 <option value="X">X</option>
+                <option value="Threads">Threads</option>
                 <option value="Ameba Blog">Ameba Blog</option>
                 <option value="Naver">Naver</option>
                 <option value="Google">Google</option>
@@ -305,7 +306,11 @@
     tiktok:{label:'TikTok 크리에이터 마케팅',platform:'TikTok',source:'service_tiktok'},
     'youtube-longform':{label:'YouTube 롱폼',platform:'YouTube',source:'service_youtube_longform'},
     'instagram-reels':{label:'Instagram Reels',platform:'Instagram',source:'service_instagram_reels'},
-    'tiktok-series':{label:'TikTok 시리즈형 숏폼',platform:'TikTok',source:'service_tiktok_series'}
+    'tiktok-series':{label:'TikTok 시리즈형 숏폼',platform:'TikTok',source:'service_tiktok_series'},
+    'package-instagram-basic':{label:'INSTAGRAM BASIC',platform:'Instagram',source:'package_instagram_basic'},
+    'package-instagram-standard':{label:'INSTAGRAM STANDARD',platform:'Instagram',source:'package_instagram_standard'},
+    'package-youtube-instagram-basic':{label:'YOUTUBE × INSTAGRAM BASIC',platform:'복수 플랫폼 / 제안 필요',source:'package_youtube_instagram_basic'},
+    'package-youtube-instagram-plus':{label:'YOUTUBE × INSTAGRAM PLUS',platform:'복수 플랫폼 / 제안 필요',source:'package_youtube_instagram_plus'}
   };
   const creatorKey=params.get('creator');
   const creator=Object.prototype.hasOwnProperty.call(knownCreators,creatorKey)?knownCreators[creatorKey]:'';
