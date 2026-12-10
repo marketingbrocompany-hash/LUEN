@@ -40,8 +40,16 @@ const scrollThrough=async page=>{
   for(let y=0;steps<300;y+=300){
     const requested=await page.evaluate(y=>Math.min(y,Math.max(0,document.documentElement.scrollHeight-innerHeight)),y);
     await page.evaluate(top=>window.scrollTo({top,left:0,behavior:'instant'}),requested);
-    await page.waitForFunction(top=>Math.abs(scrollY-Math.min(top,Math.max(0,document.documentElement.scrollHeight-innerHeight)))<=3,requested,{timeout:5000});
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    // Poll synchronously from Node, including in javaScriptEnabled:false
+    // contexts. Do not depend on an in-page promise or RAF in no-JS mode.
+    let reached=false;
+    for(let attempt=0;attempt<50;attempt++){
+      reached=await page.evaluate(top=>Math.abs(scrollY-Math.min(top,Math.max(0,document.documentElement.scrollHeight-innerHeight)))<=3,requested);
+      if(reached)break;
+      await page.waitForTimeout(100);
+    }
+    if(!reached)throw Error('Scroll position was not reached: '+requested);
+    await page.waitForTimeout(80);
     const position=await page.evaluate(sel=>{
       const groups=[...document.querySelectorAll(sel)];
       return {count:groups.length,visited:groups.flatMap((el,i)=>{
