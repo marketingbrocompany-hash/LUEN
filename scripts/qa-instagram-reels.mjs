@@ -42,6 +42,11 @@ try{
          cardLabels:cards.map(e=>e.querySelector('h3')?.textContent.trim()),
          requiredIds:['instagram-plans','ig-title','ig-cta-title'].map(id=>!!document.getElementById(id)),
          compare:document.querySelectorAll('.instagram-flow-visual').length,
+         cases:document.querySelectorAll('.ig-case-card').length,
+         formatDetails:document.querySelectorAll('.ig-format-details').length,
+         measurement:document.querySelectorAll('.ig-measure-grid article').length,
+         mainHeight:document.querySelector('main').scrollHeight,
+         cardOverflow:[...cards,...document.querySelectorAll('.ig-case-card')].some(e=>e.scrollWidth>e.clientWidth+2),
          faq:document.querySelectorAll('main details').length,
          inquiry:document.querySelector('.luen-page-cta a')?.getAttribute('href'),
          brokenImages:imgs.filter(x=>x.complete && x.naturalWidth===0).map(x=>x.getAttribute('src')),
@@ -57,7 +62,7 @@ try{
        errors.push(label+': package tiers differ from current LUEN website '+JSON.stringify(tiers));
 
      if(await page.locator('.instagram-plan-card a[href="/services/#marketing-packages"]').count()!==1)errors.push(label+': separate package link missing');
-     if(info.requiredIds.some(x=>!x)||info.compare!==1||info.faq<3||info.inquiry!=='/contact/?service=instagram-reels')
+     if(info.requiredIds.some(x=>!x)||info.compare!==1||info.cases!==2||info.formatDetails!==3||info.measurement!==3||info.cardOverflow||info.faq<3||info.inquiry!=='/contact/?service=instagram-reels')
        errors.push(label+': key navigation, FAQ or sections missing');
      if(info.documentWidth>width+2)errors.push(label+': horizontal page overflow '+info.documentWidth+' > '+width);
      if(info.offscreen.length)errors.push(label+': offscreen content '+info.offscreen.join(','));
@@ -90,6 +95,8 @@ try{
        if(!Number.isFinite(score)||score<4.5)errors.push(label+': '+type+' contrast below 4.5:1: '+score.toFixed(2));
      if(!Number.isFinite(visual.cardRadius)||visual.cardRadius<16)errors.push(label+': selected work lacks rounded image card');
 
+     for(const img of await page.locator('.ig-case-card img').all()){await img.scrollIntoViewIfNeeded();await img.evaluate(e=>e.decode());if(!await img.evaluate(e=>e.naturalWidth>0))errors.push(label+': case image failed');}
+     for(const link of await page.locator('.ig-case-copy a').all()){const b=await link.boundingBox();if(!b||b.height<43.5)errors.push(label+': case link tap target');}
      if(info.brokenImages.length)errors.push(label+': broken image(s): '+info.brokenImages.join(','));
      if(width>=1280 && new Set(info.cardRects.map(x=>x.left)).size!==3)
        errors.push(label+': desktop cards did not form three columns');
@@ -117,10 +124,10 @@ try{
        }
      }
      if(jsErrors.length)errors.push(label+': JS errors '+[...new Set(jsErrors)].join(';'));
-     if(['mobile','desktop'].includes(label))await page.screenshot({
+     if(['mobile','desktop'].includes(label)){await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.waitForFunction(()=>window.scrollY<2);await page.screenshot({
        path:path.join(output,label+'.jpg'),type:'jpeg',quality:70,fullPage:true,animations:'disabled'
-     });
-     results.push({label,viewport:width+'x'+height,documentWidth:info.documentWidth,cards:info.cards,brokenImages:info.brokenImages.length,jsErrors:jsErrors.length});
+     });}
+     results.push({label,viewport:width+'x'+height,documentWidth:info.documentWidth,mainHeight:info.mainHeight,cards:info.cards,cases:info.cases,brokenImages:info.brokenImages.length,jsErrors:jsErrors.length});
    }catch(e){errors.push(label+': exception '+String(e.message).slice(0,280))}
    await context.close();
  }

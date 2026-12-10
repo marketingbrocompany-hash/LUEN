@@ -223,6 +223,7 @@ const checks=[
     &&(services.includes('href="/#instagram-reels"')
       ||(services.includes('href="/services/instagram-influencer-marketing/"')
         &&known.has('services/instagram-influencer-marketing/index.html')))],
+  ['Instagram detail displays existing case evidence and format/measurement comparison',(()=>{const ig=fs.readFileSync(path.join(root,'services/instagram-influencer-marketing/index.html'),'utf8');return (ig.match(/class="ig-case-card"/g)||[]).length===2&&(ig.match(/class="ig-format-details"/g)||[]).length===3&&['292.5만 조회','기존 Instagram 화면 캡처 기준','/creators/masubuchi-sachiyo/#bibigo-feature','/creators/ikeda-mako/#dalsim-feature','instagram-measurement','광고 표시'].every(x=>ig.includes(x));})()],
   ['Instagram individual Reels / Feed and separate packages are accurate',(()=>{const ig=fs.readFileSync(path.join(root,'services/instagram-influencer-marketing/index.html'),'utf8');return ['01 · REELS','02 · FEED','크리에이터별 개별 견적','/services/#marketing-packages'].every(x=>ig.includes(x))&&!ig.includes('03 · PREMIUM');})()],
   ['Homepage SERVICES promises only confirmed platform formats and maps platform-level inquiries',
     ['브랜드의 이야기를 깊게.','다양한 시선으로 넓게.','목표에 맞춰 채널을 확장하다.',
