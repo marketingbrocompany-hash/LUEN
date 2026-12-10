@@ -225,7 +225,7 @@ try{
         }
         if(route==='/services/'){
           const showcase=await page.evaluate(()=>{
-            const ids=['core-services','marketing-packages','media-partnership','additional-platforms','marketing-objectives'];
+            const ids=['marketing-objectives','core-services','additional-platforms','media-partnership','selected-works','marketing-packages','how-we-work'];
             const sections=ids.map(id=>document.getElementById(id)?.getBoundingClientRect().top??-1);
             const cards=[...document.querySelectorAll('.luen-core-card')],cases=[...document.querySelectorAll('.luen-showcase-case')];
             const links=[...document.querySelectorAll('.luen-core-link,.luen-showcase-jump a,.luen-objective-card,.luen-objective-guide,.luen-showcase-case')];
@@ -269,6 +269,10 @@ try{
           }
           await media.screenshot({path:path.join(screenshots,'services-media-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.evaluate(()=>window.scrollTo(0,0));
+          const journey=await page.evaluate(()=>({height:document.querySelector('main').scrollHeight,sections:[...document.querySelectorAll('main>section')].map(e=>({id:e.id||e.getAttribute('aria-labelledby'),height:Math.round(e.getBoundingClientRect().height)})),caseResults:document.querySelectorAll('.luen-case-result').length,process:document.querySelectorAll('.luen-showcase-process li').length,duplicateImages:(()=>{const src=[...document.querySelectorAll('.luen-core-media img,.luen-showcase-case img')].map(e=>e.getAttribute('src'));return src.length-new Set(src).size;})()}));
+          if(journey.sections.length!==6||journey.caseResults!==3||journey.process!==4||journey.duplicateImages)fail(route,v.name,'Six-section sales journey: '+JSON.stringify(journey));
+          console.log('LUEN_SERVICES_JOURNEY '+JSON.stringify({viewport:v.name,...journey}));
+          if(['desktop','mobile'].includes(v.name))await page.screenshot({path:path.join(screenshots,'services-full-'+v.name+'.jpg'),fullPage:true,type:'jpeg',quality:85,animations:'disabled'});
           const structuredUrls=await page.locator('script[type="application/ld+json"]').evaluateAll(scripts=>{
             return scripts.flatMap(script=>{
               try{
