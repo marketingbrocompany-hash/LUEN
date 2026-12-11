@@ -36,7 +36,9 @@ if(uncovered.length||unindexed.length)throw new Error(
 const configs=[
   {name:'desktop',width:1440,height:900},
   {name:'mobile',width:390,height:844},
-  {name:'mobile-narrow',width:320,height:690}
+  {name:'mobile-narrow',width:320,height:690},
+  {name:'tablet-services',width:768,height:1024,servicesOnly:true},
+  {name:'laptop-services',width:1024,height:768,servicesOnly:true}
 ];
 const failures=[],warnings=[],pages=[],screenshots=path.resolve('qa-screenshots','launch-pages');
 fs.mkdirSync(screenshots,{recursive:true});
@@ -87,7 +89,7 @@ try{
     const page=await ctx.newPage();
     page.setDefaultTimeout(8000);
     page.setDefaultNavigationTimeout(30000);
-    for(const route of routes){
+    for(const route of (v.servicesOnly?['/services/']:routes)){
       const jsErrors=[],httpErrors=[];
       const onError=e=>jsErrors.push(String(e?.message||e).slice(0,220));
       const onResponse=r=>{
@@ -275,9 +277,9 @@ try{
             const process=[...document.querySelectorAll('.luen-showcase-process li')];
             const cards=[...document.querySelectorAll('.luen-core-card')];
             const pkg=document.querySelector('.luen-core-package-link');
-            return {principles:document.querySelectorAll('.luen-core-approach li').length,platforms:document.querySelectorAll('.luen-showcase-platform-names dt').length,process:process.length,processCols:new Set(process.map(e=>Math.round(e.getBoundingClientRect().left))).size,overflow:[...process,...cards,...document.querySelectorAll('.luen-core-approach li,.luen-showcase-platform-names>div,.luen-core-package')].filter(e=>e.scrollWidth>e.clientWidth+2).length,copyFirst:cards.every(c=>c.querySelector('h3').getBoundingClientRect().top<c.querySelector('figure').getBoundingClientRect().top),captionClear:cards.every(c=>{const img=c.querySelector('figure img').getBoundingClientRect(),cap=c.querySelector('figcaption').getBoundingClientRect();return cap.top>=img.bottom-1&&cap.height>0&&getComputedStyle(c.querySelector('figure img')).objectFit==='contain';}),packageHref:pkg?.getAttribute('href'),packageTap:pkg?.getBoundingClientRect().height};
+            return {textChars:['#core-services','#how-we-work'].map(sel=>document.querySelector(sel).innerText.replace(/\s+/g,'').length),platforms:document.querySelectorAll('.luen-showcase-platform-names li').length,process:process.length,processCols:new Set(process.map(e=>Math.round(e.getBoundingClientRect().left))).size,overflow:[...process,...cards,...document.querySelectorAll('.luen-showcase-platform-names li,.luen-core-package')].filter(e=>e.scrollWidth>e.clientWidth+2).length,imageFirst:cards.every(c=>c.querySelector('figure').getBoundingClientRect().bottom<=c.querySelector('h3').getBoundingClientRect().top+1),captionClear:cards.every(c=>{const img=c.querySelector('figure img').getBoundingClientRect(),cap=c.querySelector('figcaption').getBoundingClientRect();return cap.top>=img.bottom-1&&cap.height>0&&getComputedStyle(c.querySelector('figure img')).objectFit==='contain';}),packageHref:pkg?.getAttribute('href'),packageTap:pkg?.getBoundingClientRect().height};
           });
-          if(strategy.principles!==3||strategy.platforms!==4||strategy.process!==6||strategy.processCols!==(v.width>820?3:v.width>560?2:1)||strategy.overflow||!strategy.copyFirst||!strategy.captionClear||strategy.packageHref!=='#marketing-packages'||strategy.packageTap<43.5)fail(route,v.name,'Strategy-first services layout: '+JSON.stringify(strategy));
+          if(strategy.platforms!==4||strategy.process!==6||strategy.processCols!==(v.width>820?3:v.width>340?2:1)||strategy.overflow||!strategy.imageFirst||!strategy.captionClear||strategy.packageHref!=='#marketing-packages'||strategy.packageTap<43.5)fail(route,v.name,'Compact services layout: '+JSON.stringify(strategy));
           await page.locator('#how-we-work').screenshot({path:path.join(screenshots,'services-process-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           console.log('LUEN_SERVICES_STRATEGY '+JSON.stringify({viewport:v.name,...strategy}));
           console.log('LUEN_SERVICES_JOURNEY '+JSON.stringify({viewport:v.name,...journey}));
