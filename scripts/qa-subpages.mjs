@@ -15,6 +15,7 @@ const routes=[
   '/cases/yuki-clinic/',
   '/insights/', '/insights/how-to-choose-japan-marketing-agency/',
   '/insights/japan-inbound-creator-marketing/',
+  '/insights/japan-market-entry-preparation/',
   '/insights/japan-influencer-marketing-cost/',
   '/insights/japan-youtuber-matching-guide/',
   '/insights/youtube-creator-marketing-metrics/',
