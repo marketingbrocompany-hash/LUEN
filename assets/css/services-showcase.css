@@ -1,18 +1,16 @@
 /* Page-specific Services showroom; no shared overrides. */
 .luen-services-showcase .luen-core-grid,.luen-services-showcase .luen-objective-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,40px)}
 .luen-services-showcase .luen-core-card{min-width:0;overflow:hidden;border:1px solid var(--luen-line);border-radius:24px;background:#fffdf8;display:flex;flex-direction:column}
-.luen-services-showcase .luen-core-media{margin:0;position:relative;aspect-ratio:16/9;background:#e9e1d5;overflow:hidden}
+.luen-services-showcase .luen-core-media{margin:0;min-width:0}
 .luen-services-showcase .luen-core-media img,.luen-services-showcase .luen-showcase-case img{display:block;width:100%;height:100%;object-fit:cover}
-.luen-services-showcase .luen-core-media figcaption{position:absolute;bottom:0;left:0;right:0;padding:24px 16px 12px;background:linear-gradient(transparent,rgba(24,20,16,.88));color:#fff;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.luen-services-showcase .luen-core-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:clamp(22px,3.2vw,44px);gap:16px;color:#29241f}
-.luen-services-showcase .luen-core-platform>span,.luen-services-showcase .luen-objective-card>span:first-child,.luen-services-showcase .luen-showcase-case>div>span:first-child{font-size:12px;letter-spacing:.06em;font-weight:700;color:#94441f}
-.luen-services-showcase .luen-core-platform h3{font-size:clamp(34px,4.3vw,58px);line-height:1.08;letter-spacing:-.055em;margin:5px 0 0}
-.luen-services-showcase .luen-core-tagline{font-size:clamp(16px,1.5vw,20px);font-weight:600;line-height:1.55;margin:0;color:#332b25}
-.luen-services-showcase .luen-format-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
-.luen-services-showcase .luen-format-list>div{background:#f4eee4;border-radius:12px;padding:14px;min-width:0}
-.luen-services-showcase .luen-format-list dt{font-size:16px;font-weight:750;color:#30251e}
-.luen-services-showcase .luen-format-list dd{font-size:14px;line-height:1.6;margin:6px 0 0;color:#51443b;overflow-wrap:break-word}
-.luen-services-showcase .luen-core-fee{font-size:14px;color:#5b4d42;margin:auto 0 0;padding-top:4px}
+.luen-services-showcase .luen-core-media figcaption{padding:8px clamp(16px,2vw,24px) 0;color:#67574a;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.luen-services-showcase .luen-core-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:clamp(16px,2vw,24px);gap:10px;color:#29241f}
+.luen-services-showcase .luen-objective-card>span:first-child,.luen-services-showcase .luen-showcase-case>div>span:first-child{font-size:12px;letter-spacing:.06em;font-weight:700;color:#94441f}
+.luen-services-showcase .luen-core-platform h3{font-size:clamp(28px,3vw,40px);line-height:1.12;letter-spacing:-.045em;margin:0}
+.luen-services-showcase .luen-core-tagline{font-size:clamp(17px,1.6vw,22px);font-weight:650;line-height:1.45;margin:0;color:#332b25}
+.luen-services-showcase .luen-format-list{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:10px 0 0;border-top:1px solid var(--luen-line);font-size:15px;font-weight:650;color:#332922}
+.luen-services-showcase .luen-format-separator{color:#958575;font-weight:400}
+.luen-services-showcase .luen-core-fee{font-size:14px;color:#5b4d42;margin:auto 0 0;padding-top:0}
 .luen-services-showcase .luen-core-link{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#332922;color:#fff;border-radius:12px;padding:14px 16px;min-height:48px;font-weight:650;font-size:15px;text-decoration:none;line-height:1.45}
 .luen-services-showcase .luen-core-link:hover{background:#94441f;color:white}
 .luen-services-showcase .luen-showcase-jump{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:18px}
@@ -32,8 +30,7 @@
 .luen-services-showcase :is(.luen-core-link,.luen-showcase-jump a,.luen-objective-card,.luen-objective-guide,.luen-showcase-case):focus-visible{outline:2px solid #94441f;outline-offset:4px}
 .luen-services-showcase #core-services,.luen-services-showcase #marketing-objectives{scroll-margin-top:100px}
 @media(max-width:820px){.luen-services-showcase .luen-core-grid,.luen-services-showcase .luen-objective-grid{grid-template-columns:1fr}.luen-services-showcase .luen-showcase-cases{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.luen-services-showcase .luen-showcase-cases{grid-template-columns:1fr}.luen-services-showcase .luen-core-card,.luen-services-showcase .luen-objective-card,.luen-services-showcase .luen-showcase-case{border-radius:18px}.luen-services-showcase .luen-format-list>div{padding:12px}.luen-services-showcase .luen-core-copy{gap:14px}.luen-services-showcase .luen-core-media figcaption{font-size:11px}}
-@media(max-width:360px){.luen-services-showcase .luen-format-list{grid-template-columns:1fr}}
+@media(max-width:560px){.luen-services-showcase .luen-showcase-cases{grid-template-columns:1fr}.luen-services-showcase .luen-core-card,.luen-services-showcase .luen-objective-card,.luen-services-showcase .luen-showcase-case{border-radius:18px}.luen-services-showcase .luen-core-copy{gap:9px}.luen-services-showcase .luen-core-media figcaption{font-size:12px}}
 
 /* Keep the headline and action geometry stable during the font swap.
    Explicit line breaks stay on desktop; narrower screens wrap naturally. */
@@ -75,6 +72,15 @@
 .luen-services-showcase .luen-guidebook-tab:focus-visible{outline:2px solid #94441f;outline-offset:3px}
 .luen-services-showcase .luen-guidebook-disclosure{font-size:12px;color:#67574a;margin:0;line-height:1.6}
 
+/* Strategy-first core services: reuse original cards, assets and destinations. */
+.luen-services-showcase .luen-core-package>div>span{display:block;font-size:12px;color:#94441f;font-weight:700;letter-spacing:.04em}
+.luen-services-showcase .luen-core-media img{height:auto;aspect-ratio:16/9;object-fit:contain;background:#e9e1d5}
+.luen-services-showcase .luen-core-package{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;border:1px solid var(--luen-line);border-radius:12px;padding:16px 20px;background:#f4eee4}
+.luen-services-showcase .luen-core-package strong{display:block;font-size:17px;line-height:1.5;color:#332922;margin-top:4px}
+.luen-services-showcase .luen-core-package p{font-size:14px;line-height:1.6;color:#51443b;margin:4px 0 0}
+.luen-services-showcase .luen-core-package-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #94441f;border-radius:8px;color:#843a1c;font-size:14px;font-weight:700;text-decoration:none;flex-shrink:0}
+.luen-services-showcase .luen-core-package-link:focus-visible{outline:2px solid #94441f;outline-offset:3px}
+
 /* Purchase journey: six primary sections, tighter editorial rhythm. */
 .luen-services-showcase .luen-page-hero{padding:clamp(44px,5vw,76px) 0 clamp(28px,4vw,56px)}
 .luen-services-showcase .luen-page-hero .luen-page-kicker{margin-bottom:16px}
@@ -87,16 +93,12 @@
 .luen-services-showcase .luen-showcase-goals .luen-objective-card h3{font-size:clamp(20px,2vw,28px)}
 .luen-services-showcase .luen-showcase-goals .luen-objective-card p{font-size:14px}
 .luen-services-showcase .luen-showcase-goals .luen-objective-action{min-height:36px}
-.luen-services-showcase .luen-core-copy{padding:clamp(16px,2vw,28px);gap:10px}
-.luen-services-showcase .luen-core-platform h3{font-size:clamp(32px,3.6vw,48px)}
-.luen-services-showcase .luen-format-list>div{padding:10px}
-.luen-services-showcase .luen-format-list dd{margin-top:3px;line-height:1.45}
-.luen-services-showcase .luen-core-tagline{font-size:16px}
 .luen-services-showcase .luen-showcase-jump{margin-top:8px;gap:0 18px}
 .luen-services-showcase .luen-showcase-platforms{margin-top:16px;padding:16px 0;display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;border-top:1px solid var(--luen-line);border-bottom:1px solid var(--luen-line)}
 .luen-services-showcase .luen-showcase-platforms h3{font-size:12px;letter-spacing:.06em;margin:0;color:#94441f}
 .luen-services-showcase .luen-showcase-platforms p{font-size:14px;color:#51443b;margin:5px 0 0}
-.luen-services-showcase .luen-showcase-platform-names{display:flex;flex-wrap:wrap;gap:8px 20px;flex:1;font-weight:700;font-size:17px;color:#332922}
+.luen-services-showcase .luen-showcase-platform-names{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:0;padding:0;list-style:none;flex:1;min-width:0;color:#332922;font-weight:700;font-size:16px;line-height:1.5}
+.luen-services-showcase .luen-showcase-platform-names li{min-width:0;overflow-wrap:anywhere}
 .luen-services-showcase .luen-showcase-platform-link{display:inline-flex;align-items:center;min-height:44px;font-weight:650;font-size:14px;color:#843a1c;text-decoration:underline;text-underline-offset:4px}
 .luen-services-showcase .luen-guidebook-feature{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);padding:clamp(14px,2vw,28px);gap:clamp(18px,3vw,40px)}
 .luen-services-showcase .luen-guidebook-copy{gap:12px}
@@ -118,11 +120,12 @@
 .luen-services-showcase .luen-showcase-final{background:#332922;padding:clamp(36px,5vw,76px) 0}
 .luen-services-showcase .luen-showcase-final .luen-showcase-process-kicker{color:#e3b28f;font-size:12px;font-weight:700;letter-spacing:.08em;margin:0 0 10px}
 .luen-services-showcase .luen-showcase-final #service-principles-title{font-size:clamp(26px,3vw,40px)}
-.luen-services-showcase .luen-showcase-process{list-style:none;padding:0;margin:20px 0 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.luen-services-showcase .luen-showcase-process li{min-width:0;border-top:1px solid #79675b;padding:14px 0}
-.luen-services-showcase .luen-showcase-process li span{font-size:12px;color:#e3b28f;letter-spacing:.04em;margin:0 0 8px}
-.luen-services-showcase .luen-showcase-process li strong{font-size:16px;color:#fff8f1}
-.luen-services-showcase .luen-showcase-process li p{font-size:14px;color:#e1d6cb;margin:5px 0 0}
+.luen-services-showcase .luen-showcase-process{list-style:none;padding:0;margin:20px 0 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px}
+.luen-services-showcase .luen-showcase-process li{min-width:0;border-top:1px solid #79675b;padding:12px 0}
+.luen-services-showcase .luen-showcase-process li span{display:block;font-size:24px;font-weight:650;line-height:1.2;color:#e3b28f;letter-spacing:.02em;margin:0 0 8px}
+.luen-services-showcase .luen-showcase-process li strong{display:block;font-size:clamp(16px,1.6vw,20px);line-height:1.45;color:#fff8f1}
+.luen-services-showcase .luen-showcase-process li p{font-size:14px;line-height:1.55;color:#e1d6cb;margin:5px 0 0}
+.luen-services-showcase .luen-process-note{font-size:13px;line-height:1.65;color:#e1d6cb;margin:12px 0 0;max-width:72ch}
 .luen-services-showcase .luen-showcase-process-link{display:inline-flex;align-items:center;min-height:44px;color:#fff8f1;text-decoration:underline;text-underline-offset:4px;font-size:14px}
 .luen-services-showcase .luen-showcase-final .luen-page-cta-grid{margin-top:22px;border-top:1px solid #79675b;padding-top:clamp(22px,3vw,40px)}
 .luen-services-showcase .luen-showcase-final .luen-page-cta-grid h2{font-size:clamp(30px,4vw,54px)}
@@ -130,8 +133,8 @@
 .luen-services-showcase .luen-showcase-final .luen-page-cta-grid .btn{color:#783c21!important}
 .luen-services-showcase #selected-works,.luen-services-showcase #how-we-work{scroll-margin-top:100px}
 @media(max-width:820px){.luen-services-showcase .luen-guidebook-feature{grid-template-columns:1fr}.luen-services-showcase .luen-showcase-goals .luen-objective-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.luen-services-showcase .luen-showcase-process{grid-template-columns:repeat(2,minmax(0,1fr))}.luen-services-showcase #marketing-packages .luen-package-card h3{min-height:0}.luen-services-showcase .luen-page-head{gap:12px}.luen-services-showcase .luen-page-hero-copy{gap:16px}}
-@media(max-width:560px){.luen-services-showcase .luen-page-hero h1{font-size:clamp(32px,8vw,44px);line-height:1.1}.luen-services-showcase .luen-showcase-goals .luen-objective-grid{gap:8px}.luen-services-showcase .luen-showcase-goals .luen-objective-card{padding:12px}.luen-services-showcase .luen-showcase-goals .luen-objective-card>span:first-child{font-size:10px}.luen-services-showcase .luen-showcase-goals .luen-objective-card h3{font-size:19px}.luen-services-showcase .luen-showcase-goals .luen-objective-action{font-size:12px;line-height:1.4}.luen-services-showcase .luen-showcase-platform-names{flex-basis:100%;font-size:15px}.luen-services-showcase .luen-format-list{grid-template-columns:repeat(2,minmax(0,1fr))}.luen-services-showcase .luen-showcase-final .luen-page-cta-grid{gap:18px}}
-@media(max-width:340px){.luen-services-showcase .luen-showcase-goals .luen-objective-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.luen-services-showcase .luen-page-hero h1{font-size:clamp(32px,8vw,44px);line-height:1.1}.luen-services-showcase .luen-showcase-goals .luen-objective-grid{gap:8px}.luen-services-showcase .luen-showcase-goals .luen-objective-card{padding:12px}.luen-services-showcase .luen-showcase-goals .luen-objective-card>span:first-child{font-size:10px}.luen-services-showcase .luen-showcase-goals .luen-objective-card h3{font-size:19px}.luen-services-showcase .luen-showcase-goals .luen-objective-action{font-size:12px;line-height:1.4}.luen-services-showcase .luen-showcase-platform-names{flex-basis:100%;gap:8px 16px;font-size:15px}.luen-services-showcase .luen-showcase-process{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}.luen-services-showcase .luen-showcase-process li span{font-size:20px}.luen-services-showcase .luen-core-package{align-items:flex-start;flex-direction:column}.luen-services-showcase .luen-core-package-link{align-self:stretch}.luen-services-showcase .luen-showcase-final .luen-page-cta-grid{gap:18px}}
+@media(max-width:340px){.luen-services-showcase .luen-showcase-goals .luen-objective-grid,.luen-services-showcase .luen-showcase-process{grid-template-columns:1fr}}
 
 /* Mobile editorial result cards and compact package comparison.
    Preserve all existing content, tap sizes, original thumbnails and desktop layout. */
