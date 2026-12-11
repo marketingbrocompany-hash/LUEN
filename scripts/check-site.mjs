@@ -534,16 +534,20 @@ const checks=[
 ];
 for(const [name,pass] of checks)if(!pass)errors.push('Regression check failed: '+name);
 
-// The original optimized-asset inventory is historical; warn, do not
-// turn this known legacy document into a deployment blocker.
-const manifest=path.join(root,'asset-manifest.json');
-if(fs.existsSync(manifest)){
-  try{
-    const records=JSON.parse(fs.readFileSync(manifest,'utf8'));
-    const stale=records.filter(item=>item.path&&!known.has(item.path));
-    if(stale.length)warnings.push('Legacy asset-manifest.json: '+stale.length+' of '+records.length+' listed paths no longer exist');
-  }catch(error){warnings.push('Legacy asset-manifest.json is not parseable: '+error.message);}
+// The original asset inventory is archival only; never use it as live metadata.
+const retiredRuntime=['offline-activation.js','asset-manifest.json'];
+if(known.has('assets/js/offline-activation.js')||known.has('asset-manifest.json'))errors.push('Retired runtime wrapper or inventory restored');
+for(const p of stylesheetConsumers){
+  const contents=fs.readFileSync(path.join(root,p),'utf8');
+  for(const name of retiredRuntime)if(contents.includes(name))errors.push(p+': reference to retired runtime file '+name);
 }
+try{
+  const records=JSON.parse(fs.readFileSync(path.join(root,'docs/archive/asset-manifest-2026-08.json'),'utf8'));
+  if(!Array.isArray(records)||records.length!==28||records.some(x=>!x.path))errors.push('Historical asset inventory archive is incomplete');
+}catch(error){errors.push('Historical asset inventory archive: '+error.message);}
+const popCore='assets/js/offline-activation-core.js';
+if(!known.has(popCore)||!fs.readFileSync(path.join(root,'assets/js/site.js'),'utf8').includes("offlineScript.src='/assets/js/offline-activation-core.js?v="))errors.push('Existing in-store POP proof loader must be preserved');
+console.log('LUEN_LEGACY_RUNTIME_QA '+JSON.stringify({retiredWrapper:1,archivedInventory:28,consumers:stylesheetConsumers.length,popCorePreserved:known.has(popCore)}));
 
 console.log('LUEN static QA: '+htmlFiles.length+' HTML / '+jsFiles.length+' JS / '+cssFiles.length+' CSS files');
 for(const item of warnings)console.warn('WARNING: '+item);
