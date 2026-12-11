@@ -8,7 +8,6 @@ import path from 'node:path';
 const BASE=(process.env.LUEN_QA_URL || 'https://luen-preview.pages.dev').replace(/\/$/,'');
 const routes=[
   '/', '/about/', '/services/',
-  '/services/japan-marketing/', '/services/japan-creator-marketing/',
   '/services/japan-inbound/', '/services/youtube-creator-marketing/',
   '/services/instagram-influencer-marketing/',
   '/cases/', '/cases/herahera-seoul-fnb/', '/cases/ikeda-edita/',
@@ -163,7 +162,7 @@ try{
             internalLinks:[...new Set(links.filter(h=>h && h.startsWith('/') && !h.startsWith('//')))]
           };
         });
-        if(['/services/','/services/japan-marketing/','/services/japan-creator-marketing/'].includes(route)){
+        if(route==='/services/'){
           const secondary=await page.locator('.luen-page-hero .luen-page-actions .btn-secondary, .luen-page-section:not(.luen-page-section--ink) .luen-page-actions .btn-secondary').evaluateAll(els=>els.map(e=>{
             const style=getComputedStyle(e);
             const lum=c=>{const v=c.match(/[0-9.]+/g)?.slice(0,3).map(Number);if(!v||v.length!==3)return NaN;return v.map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);};
@@ -560,6 +559,14 @@ try{
         console.log('LUEN_SUBPAGE_END '+JSON.stringify({route,viewport:v.name,elapsedMs:Date.now()-started,failures:failures.length}));
         fs.writeFileSync(path.join(screenshots,'progress.json'),JSON.stringify({pages,failures,warnings,lastRoute:route,viewport:v.name},null,2));
       }
+    }
+    for(const [legacy,anchor] of [['/services/japan-marketing/','marketing-objectives'],['/services/japan-creator-marketing/','core-services']]){
+      try{
+        await page.goto(BASE+legacy+'?utm_source=qa',{waitUntil:'domcontentloaded',timeout:30000});
+        await page.waitForURL(url=>url.pathname==='/services/'&&url.hash==='#'+anchor,{timeout:13000});
+        await page.locator('#'+anchor).waitFor({state:'visible',timeout:13000});
+        console.log('LUEN_LEGACY_SERVICE_PASS '+JSON.stringify({viewport:v.name,from:legacy,to:'/services/#'+anchor}));
+      }catch(e){fail(legacy,v.name,'Legacy service redirect failed: '+String(e.message).slice(0,250));}
     }
     // Retired bibigo case is no longer a content page; old bookmarks must still work.
     try {
