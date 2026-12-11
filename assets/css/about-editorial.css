@@ -11,8 +11,10 @@
 .luen-about-editorial .about-intro-statement strong{font-weight:650}
 .luen-about-editorial .about-brand-line{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,26px);margin:30px auto 0;max-width:620px;color:#705b4a;font-size:11px;letter-spacing:.12em}
 .luen-about-editorial .about-brand-rule{height:1px;flex:1;background:var(--about-rule)}
-.luen-about-editorial .about-brand-word{font-size:clamp(32px,4.2vw,56px);letter-spacing:.15em;line-height:1.2;font-weight:750;color:var(--about-ink)}
-.luen-about-editorial .about-brand-word span{color:var(--about-accent);letter-spacing:0}
+/* Reuse the official logo-word and logo-signal; scale their original proportions only. */
+.luen-about-editorial .about-brand-logo{--about-logo-size:clamp(32px,4.2vw,56px);gap:calc(var(--about-logo-size) * 8 / 22);flex-shrink:0}
+.luen-about-editorial .about-brand-logo .logo-word{font-size:var(--about-logo-size);color:#2A2521}
+.luen-about-editorial .about-brand-logo .logo-signal{width:calc(var(--about-logo-size) * 6 / 22);height:calc(var(--about-logo-size) * 6 / 22);background:#D56F40;box-shadow:none;transform:translateY(calc(var(--about-logo-size) * -5 / 22));flex-shrink:0}
 .luen-about-editorial .about-editorial-section{padding:clamp(40px,5vw,76px) 0;scroll-margin-top:96px}
 .luen-about-editorial .about-editorial-identity .container,.luen-about-editorial .about-editorial-belief .container,.luen-about-editorial .about-editorial-moments .container{max-width:1120px}
 .luen-about-editorial .about-identity-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,64px);border-top:1px solid var(--about-rule);padding-top:34px;align-items:start}
