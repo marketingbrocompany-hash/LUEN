@@ -271,11 +271,12 @@ const checks=[
     const pages=['about/index.html','services/index.html'].map(file=>fs.readFileSync(path.join(root,file),'utf8'));
     const sprite=fs.readFileSync(path.join(root,'assets/icons/subpage-icons.svg'),'utf8');
     const icons=pages.flatMap(page=>[...page.matchAll(/<svg\b[^>]*>\s*<use\s+href="\/assets\/icons\/subpage-icons\.svg#([^"]+)"/g)]);
-    // Services now intentionally uses real campaign thumbnails instead of six decorative icons.
-    return icons.length===9 && icons.every(([tag,id])=>
+    // Services and editorial About intentionally use real collaboration media rather than decorative icon grids.
+    return icons.length===0 && icons.every(([tag,id])=>
       tag.includes('viewBox="0 0 48 48"') && tag.includes('aria-hidden="true"')
       && sprite.includes('id="'+id+'"'));
   })()],
+  ['About editorial has approved founder letter, five sections, three actual collaboration assets and preserved destinations',(()=>{const p=fs.readFileSync(path.join(root,'about/index.html'),'utf8');const main=p.slice(p.indexOf('<main id="top"'),p.indexOf('</main>'));const letter=main.slice(main.indexOf('<div class="about-letter-body">'),main.indexOf('<div class="about-letter-signature">'));const expected=["한국의 음식과 뷰티, 패션이 일본 소비자의 일상에 스며든 지도 어느덧 오랜 시간이 흘렀습니다.","한국이라는 이름만으로도 설렘과 호기심을 불러일으키던 시장은 이제 수많은 한국 브랜드가 소비자의 선택을 기다리는 시장이 되었습니다.","기회가 넓어진 만큼, 선택받는 일은 더욱 어려워졌습니다.","좋은 제품을 만드는 것과 그 제품의 가치를 알아봐 줄 사람을 만나는 것. 브랜드를 만들어가는 분들에게는 어느 하나 쉽지 않은 일이라는 것을 알고 있습니다.","수많은 콘텐츠를 발행하고, 많은 사람에게 브랜드를 알렸음에도 기대했던 반응으로 이어지지 않을 때가 있습니다. 높은 조회수라는 성과 앞에서도 브랜드의 다음 방향을 고민해야 하는 순간이 찾아옵니다.","우리는 그 고민에서 마케팅이 시작된다고 생각합니다.","소비자는 하나의 콘텐츠만으로 브랜드를 판단하지 않습니다. 관심이 생기면 다시 찾아보고, 다른 사람의 경험을 살펴보며, 그 제품이 자신의 일상에 어떤 의미가 있을지를 생각합니다.","같은 제품이라도 그것을 필요로 하는 이유와 마음이 움직이는 순간은 문화와 생활 방식에 따라 다르기 때문입니다.","그래서 LUEN은 브랜드를 알리기 전에 먼저 브랜드를 이해하고자 합니다.","어떤 고민에서 시작되었는지, 오랜 시간 어떤 가치를 지켜왔는지, 그리고 그 가치가 일본 소비자의 삶과 어디에서 맞닿을 수 있는지를 생각합니다.","크리에이터를 바라보는 우리의 시선도 같습니다.","얼마나 많은 사람이 그를 알고 있는가보다, 사람들이 왜 그를 좋아하고 그의 이야기에 귀를 기울이는지를 중요하게 생각합니다.","브랜드가 오랜 시간 쌓아온 가치와 크리에이터가 오랜 시간 쌓아온 신뢰.","그 두 가지가 소비자의 마음과 자연스럽게 만나는 지점에서, 비로소 다른 브랜드로는 대신할 수 없는 선택의 이유가 만들어진다고 믿습니다.","처음 일본 시장에 도전하는 브랜드의 설렘과 불안도, 이미 시장에 자리 잡은 브랜드가 다음 성장을 고민하는 마음도 함께 이해하고 싶습니다.","그리고 지금까지 LUEN을 믿고 함께해 주신 브랜드들에게, 함께한 시간이 쌓일수록 더 깊이 브랜드를 이해하고 더 나은 방향을 제안할 수 있는 파트너로 남고 싶습니다.","콘텐츠의 수명이 다한 뒤에도 브랜드에 대한 좋은 기억은 남을 수 있도록.","하나의 콘텐츠를 만드는 것을 넘어, 오랜 시간 사랑받는 브랜드를 함께 만들어가는 것.","그것이 LUEN이 마케팅을 대하는 마음입니다."];return (main.match(/<section /g)||[]).length===5&&JSON.stringify([...letter.matchAll(/<p(?: class="about-letter-emphasis")?>([^<]+)<\/p>/g)].map(m=>m[1]))===JSON.stringify(expected)&&['LUEN 대표','이호규','id="how-we-work"','id="our-perspective"','href="/services/#how-we-work"','href="/services/#media-partnership"','href="/cases/"','href="/contact/"'].every(t=>main.includes(t))&&!/class="about-(platforms|operating-grid|principles|bridge)"/.test(main)&&['assets/images/creators/ikeda/edita-14-pocket-original.jpg','assets/images/cases/herahera-highres-thumbnail.webp','assets/images/cases/herahera-visitor-03.webp'].every(src=>main.includes('src="/'+src+'"')&&fs.existsSync(path.join(root,src)));})()],
   ['mobile card reveal stays progressive and reduced-motion safe',
     motionJs.includes("classList.add('luen-motion-mobile')")
     &&motionJs.indexOf("classList.add('luen-motion-mobile')")>motionJs.indexOf('cardObserver.observe(trigger)')
@@ -294,7 +295,7 @@ const checks=[
   ['progressive scroll reveal activation',core.includes("classList.add('js-scroll-reveal')")],
   ['JavaScript failure visible-content fallback',design.includes('html:not(.js-scroll-reveal) body .sr')],
   ['warm partner-strip override',home.includes('section.brand-wall{background:#EEE6DA!important}')],
-  ['curated partner approach visible',home.includes('id="why-luen"')&&home.includes('CREATIVE DIRECTION')],
+  ['LUEN positioning retains three existing rows, localization, creator direction and post-publication insight',(()=>{const start=home.indexOf('<section class="luen-why"');const section=home.slice(start,home.indexOf('</section>',start));return start>=0&&(section.match(/class="luen-why-row"/g)||[]).length===3&&['일본 소비자의 선택','구매 동기','LOCAL INSIGHT','CREATIVE DIRECTION','EXECUTION &amp; INSIGHT','실제 협업 경험','제작 방향을 조율','발행 내용을 검수','확인 가능한 반응을 다음 전략','href="/about/"'].every(x=>section.includes(x));})()],
   ['featured partner editorial strip keeps portrait and both CTAs without the old oversized card',(()=>{
     const portrait='masubuchi-steamer-profile.webp';
     const styles=fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8');
