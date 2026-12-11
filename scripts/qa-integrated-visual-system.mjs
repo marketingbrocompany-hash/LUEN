@@ -16,7 +16,7 @@ const targets=[
   {url:'/',title:'LUEN WORKS ARCHIVE'},
   {url:'/about/',title:'좋은 브랜드가'},
   {url:'/services/',title:'목표가 다르면'},
-  {url:'/insights/',title:'검색을 위한'}
+  {url:'/insights/',title:'INSIGHTS'}
 ];
 const sizes=[
   {name:'mobile-320',width:320,height:700},
@@ -45,6 +45,9 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
         try{
           const response=await page.goto(base+target.url,{waitUntil:'load',timeout:45000});
           if(response?.status()!==200)throw Error('HTTP '+response?.status());
+          if(target.url==='/insights/'){
+            await page.locator('.insight-feature img,.insight-story img').evaluateAll(async imgs=>{for(const img of imgs){img.loading='eager';await img.decode();}});
+          }
           const report=await page.evaluate(route=>{
             const sel=q=>document.querySelector(q);
             const rect=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}};
@@ -56,7 +59,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             });
             const flow=sel('.luen-flow-list-timeline');
             const items=flow?[...flow.querySelectorAll(':scope > li')].map(rect):[];
-            const covers=[...document.querySelectorAll('.insight-card-cover')];
+            const covers=[...document.querySelectorAll('.insight-feature img,.insight-story img')];
             const archive=sel('.works-archive-title');
             return {
               route,
@@ -73,8 +76,9 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
               guidebook:!!sel('#media-partnership .luen-guidebook-feature'),
               covers:covers.length,
               coverWidths:covers.map(c=>rect(c).w),
-              insightRoutes:[...document.querySelectorAll('.insights-grid .insight-card')].map(c=>c.getAttribute('href')).sort(),
-              coverDrawings:covers.map(c=>{const svg=c.querySelector('svg');if(!svg)return false;try{const b=svg.getBBox(),r=rect(svg);return b.width>0&&b.height>0&&r.w>=60&&r.h>0;}catch{return false;}}),
+              insightRoutes:[...document.querySelectorAll('.insight-feature-link,.insight-story,.insight-guide')].map(c=>c.getAttribute('href')).sort(),
+              coverDrawings:covers.map(c=>c.complete&&c.naturalWidth>0&&c.naturalHeight>0&&rect(c).w>=60&&rect(c).h>0&&!!c.alt),
+              editorial:{feature:document.querySelectorAll('.insight-feature-link').length,stories:document.querySelectorAll('.insight-story').length,guides:document.querySelectorAll('.insight-guide').length,featureTop:rect(sel('#featured'))?.y,guideTop:rect(sel('#guides'))?.y,storyTop:rect(sel('#latest'))?.y,nav:[...document.querySelectorAll('.insight-jump a')].every(a=>!!sel(a.hash)&&rect(a).h>=44),links:[...document.querySelectorAll('.insight-feature-link,.insight-story,.insight-guide')].every(a=>rect(a).h>=44&&rect(a).right<=innerWidth+3)},
               mainH1:document.querySelector('h1')?.textContent?.trim()||''
             };
           },target.url);
@@ -91,11 +95,11 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             if(icon.viewBox!=='0 0 48 48'||icon.bboxW<1||icon.bboxH<1||icon.renderW<10)
               failures.push(label+': invisible/clipped icon '+JSON.stringify(icon));
           }
-          if(target.url==='/insights/'&&(report.covers!==expectedInsightRoutes.length||report.coverWidths.some(w=>w<60)||report.coverDrawings.some(ok=>!ok)||JSON.stringify(report.insightRoutes)!==JSON.stringify(expectedInsightRoutes)))
+          if(target.url==='/insights/'&&(report.editorial.feature!==1||report.editorial.stories!==3||report.editorial.guides<3||report.covers!==report.editorial.feature+report.editorial.stories||report.coverWidths.some(w=>w<60)||report.coverDrawings.some(ok=>!ok)||!report.editorial.nav||!report.editorial.links||!(report.editorial.featureTop<report.editorial.storyTop&&report.editorial.storyTop<report.editorial.guideTop)||JSON.stringify(report.insightRoutes)!==JSON.stringify(expectedInsightRoutes)))
             failures.push(label+': missing or invalid insight cards/graphic covers '+JSON.stringify({expected:expectedInsightRoutes,routes:report.insightRoutes,covers:report.covers,widths:report.coverWidths,drawings:report.coverDrawings}));
           // Save evidence at meaningful breakpoints; scroll before screenshots.
           if(['mobile-390','boundary-740','desktop-1440'].includes(size.name)){
-            const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insights-grid':target.url==='/services/'?'.luen-core-grid':'.about-letter-header';
+            const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insight-feature':target.url==='/services/'?'.luen-core-grid':'.about-letter-header';
             await page.locator(targetEl).first().scrollIntoViewIfNeeded();
             await page.waitForTimeout(250);
             await page.screenshot({path:path.join(output,engine.name+'-'+size.name+'-'+(target.url==='/'?'home':target.url.slice(1,-1))+'.jpg'),type:'jpeg',quality:76});
