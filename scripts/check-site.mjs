@@ -87,6 +87,7 @@ const brandGraph=[...home.matchAll(/<script type="application\/ld\+json">([\s\S]
 const brandOrg=brandGraph.filter(n=>n['@type']==='Organization'),brandSite=brandGraph.filter(n=>n['@type']==='WebSite');
 const brandAbout=fs.readFileSync(path.join(root,'about/index.html'),'utf8');
 if(brandOrg.length!==1||brandSite.length!==1||brandOrg[0]?.name!=='LUEN'||brandSite[0]?.name!=='LUEN'||brandOrg[0]?.legalName!=='루엔'||![brandOrg[0],brandSite[0]].every(n=>n?.alternateName?.includes('루엔')&&n?.url==='https://luenkorea.com/')||brandSite[0]?.publisher?.['@id']!==brandOrg[0]?.['@id'])errors.push('Branded SEO: organization and website identity mismatch');
+if(JSON.stringify(brandOrg[0]?.sameAs)!==JSON.stringify(['https://www.instagram.com/luenkorea/']))errors.push('Branded SEO: official company social profile missing or unexpected');
 for(const [filename,html] of [['index.html',home],['about/index.html',brandAbout]]){
   if(!/<title>루엔\(LUEN\)/.test(html)||!/<meta name="description" content="루엔\(LUEN\)/.test(html)||!/<main\b[\s\S]*?<strong>루엔\(LUEN\)은/.test(html)||!html.includes('<meta property="og:site_name" content="LUEN"/>'))errors.push(filename+': Korean/English brand naming missing or inconsistent');
 }
