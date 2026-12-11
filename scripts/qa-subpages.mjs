@@ -104,6 +104,14 @@ try{
         const response=await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:30000});
         await page.locator('main#top').waitFor({state:'attached',timeout:13000});
         await page.waitForTimeout(230);
+        const analytics=await page.evaluate(()=>({
+          enabled:location.origin==='https://luenkorea.com',
+          localQueue:typeof window.gtag==='function'&&Array.isArray(window.dataLayer),
+          configs:(window.dataLayer||[]).filter(x=>x?.[0]==='config'&&x?.[1]==='G-QXBK6XEK7G').length,
+          loaders:document.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]').length
+        }));
+        if(!analytics.localQueue||analytics.configs!==(analytics.enabled?1:0)||analytics.loaders!==(analytics.enabled?1:0))
+          fail(route,v.name,'GA4 origin isolation failed: '+JSON.stringify(analytics));
         const info=await page.evaluate(()=>{
           const main=document.querySelector('main#top');
           const pageWidth=document.documentElement.clientWidth;

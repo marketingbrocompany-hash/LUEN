@@ -82,6 +82,44 @@ const finish=fs.readFileSync(path.join(root,'assets/css/luen-finish.css'),'utf8'
 const designedPages=htmlFiles.filter(filename=>
   fs.readFileSync(path.join(root,filename),'utf8').includes('luen-v3.css?v=')
 );
+// Analytics isolation: inspect every real public HTML file, not just the homepage.
+const analyticsRef='<script src="/assets/js/analytics-init.js?v=20261211-1"></script>';
+const analyticsCode=fs.readFileSync(path.join(root,'assets/js/analytics-init.js'),'utf8');
+const publicRoutes=[...fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').matchAll(/<loc>https:\/\/luenkorea\.com([^<]+)<\/loc>/g)].map(m=>m[1].slice(1)+'index.html');
+for(const filename of publicRoutes){
+  const html=fs.readFileSync(path.join(root,filename),'utf8');
+  if(html.split(analyticsRef).length!==2)errors.push(filename+': missing or duplicated shared GA4 initializer');
+}
+for(const filename of htmlFiles.filter(f=>!f.startsWith('_baseline/')&&!f.startsWith('lh-baseline/'))){
+  const html=fs.readFileSync(path.join(root,filename),'utf8');
+  if(/googletagmanager\.com\/gtag\/js|G-QXBK6XEK7G/.test(html))errors.push(filename+': unguarded production GA4 initializer');
+}
+const analyticsOrigins=[
+  ['https://luenkorea.com',true],['http://luenkorea.com',false],
+  ['https://www.luenkorea.com',false],['https://luenkorea.com:8443',false],
+  ['http://127.0.0.1:4173',false],['http://localhost:4173',false],
+  ['https://luen-preview.pages.dev',false],['https://luen-test.vercel.app',false],
+  ['https://marketingbrocompany-hash.github.io',false],['https://luenkorea.com.example.org',false],
+  ['null',false]
+];
+for(const [origin,enabled] of analyticsOrigins){
+  const scripts=[];
+  const window={location:{origin}};
+  const document={createElement:tag=>({tag}),head:{appendChild:script=>scripts.push(script)}};
+  const sandbox=vm.createContext({window,document});
+  vm.runInContext(analyticsCode,sandbox);
+  vm.runInContext(analyticsCode,sandbox); // initialization is idempotent
+  const config=window.dataLayer.filter(e=>e[0]==='config');
+  const started=window.dataLayer.filter(e=>e[0]==='js');
+  const count=enabled?1:0;
+  window.gtag('event','generate_lead',{method:'mock_test'});
+  if(config.length!==count||started.length!==count||scripts.length!==count||
+     (enabled&&(config[0][1]!=='G-QXBK6XEK7G'||!scripts[0].async||scripts[0].src!=='https://www.googletagmanager.com/gtag/js?id=G-QXBK6XEK7G'))||
+     window.dataLayer.filter(e=>e[0]==='event'&&e[1]==='generate_lead').length!==1)
+    errors.push('GA4 origin isolation failed: '+origin);
+}
+console.log('LUEN_ANALYTICS_ORIGIN_QA '+JSON.stringify({origins:analyticsOrigins.length,publicPages:publicRoutes.length,network:'mock only'}));
+
 const checks=[
   ['3 video orbit remains intact without the LUEN IN MOTION header bar',(()=>{
     const clips=['confier','quadthera','clinic'];
