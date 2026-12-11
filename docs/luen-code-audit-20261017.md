@@ -78,3 +78,8 @@ Scope: latest stacked feature branch after PR #151. Checked homepage DOM, site.j
 - Ensure long-form and Reels tracks remain continuous, reduced-motion preference stops them, and no card/image changes distort case studies.
 - Test all main CTAs and the inquiry form in a safe non-production way. **Do not submit a real customer inquiry as a QA test**.
 - Vercel previously rejected Preview deployments with the free-plan daily deployment count limit. A GitHub Actions green result does not imply the newest branch was visually deployed.
+
+
+## 2026-12-11 retired stylesheet cleanup candidate
+
+The eight historical stylesheets listed above are removed together in this candidate, including their internal import chain. The prior audit is retained as historical evidence. Default-branch filename search found only historical documentation and imports within this retired set. The active staged CSS builder and preview minifier use explicit lists of other stylesheets. The candidate adds a full-checkout static guard against any literal filename references in remaining HTML, CSS, JS, build scripts and workflow configuration, and against restoring the retired files. Removal: 147902 bytes of repository assets (not a measured page-load improvement). Active HTML, stylesheet content, JavaScript, SEO, contact and CRM wiring are untouched. Offline activation scripts and the historical asset manifest remain pending separate dependency/format review. Restore from the parent commit f01afdb6922b1e82c80bd1514f1d29dd645cabeb if regression checks fail; full browser/release QA is mandatory before merge.

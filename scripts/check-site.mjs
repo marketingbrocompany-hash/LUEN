@@ -22,6 +22,20 @@ const htmlFiles=allFiles.filter(name=>name.endsWith('.html'));
 const jsFiles=allFiles.filter(name=>name.endsWith('.js'));
 const cssFiles=allFiles.filter(name=>name.endsWith('.css'));
 
+// Retired stylesheet family: do not reintroduce files or references in live
+// documents, CSS imports, scripts or workflow/build configuration.
+const retiredStyles=["creator-metrics-align.css","hero-positioning.css","site-overrides-base.css","site-overrides-current.css","site-overrides-foundation.css","site-overrides-polish.css","site-overrides-pre-rounding.css","site-overrides.css"];
+const stylesheetConsumers=allFiles.filter(p=>p!=='scripts/check-site.mjs'&&!p.startsWith('docs/')&&/\.(?:html?|css|js|mjs|cjs|json|xml|yml|yaml|py|sh|webmanifest)$/i.test(p));
+for(const name of retiredStyles){
+  if(known.has('assets/css/'+name))errors.push('Retired stylesheet restored: '+name);
+}
+for(const p of stylesheetConsumers){
+  const contents=fs.readFileSync(path.join(root,p),'utf8');
+  for(const name of retiredStyles)if(contents.includes(name))errors.push(p+': reference to retired stylesheet '+name);
+}
+console.log('LUEN_RETIRED_CSS_QA '+JSON.stringify({retired:retiredStyles.length,consumers:stylesheetConsumers.length}));
+
+
 function resolveLink(raw,from) {
   const href=raw.split(/[?#]/)[0];
   if(!href || /^(https?:|\/\/|mailto:|tel:|data:|javascript:)/i.test(href))return null;
