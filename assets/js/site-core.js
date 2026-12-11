@@ -79,7 +79,7 @@
         b.addEventListener('click',action);return b;
       };
       const refresh=()=>{
-        status.textContent=state?.choice==='yes'?'방문 경로 공유 켜짐 (이 탭)':state?.choice==='no'?'방문 경로 공유 꺼짐':'선택: 지금부터 이 탭의 유입 분류·페이지 이동·경과 시간을 기록하고 문의 시 함께 전달할 수 있습니다. 동의하지 않아도 문의 가능합니다.';
+        status.textContent=state?.choice==='yes'?'방문 경로 공유 켜짐 (이 탭)':state?.choice==='no'?'방문 경로 공유 꺼짐':'선택: 지금부터 이 탭의 유입 분류·페이지 이동·경과 시간을 기록합니다. 문의 시 Formspree(미국)에 함께 전송되며 상담 종료 후 1년 내 삭제합니다. 거부해도 문의 가능합니다.';
         allow.hidden=state?.choice==='yes';deny.hidden=state?.choice==='no';
       };
       const allow=button('경로 공유 동의',()=>{
@@ -96,7 +96,7 @@
       visit();if(!state)return;
       data.set('journey_consent','opt_in_v1');
       data.set('journey_entry_channel',state.source);
-      data.set('journey_landing_page',state.landing);
+      data.set('journey_first_recorded_page',state.landing);
       data.set('journey_pages',state.pages.join(' > '));
       data.set('journey_elapsed_seconds',String(Math.min(1800,Math.max(0,Math.floor((now()-state.started)/1000)))));
     }};
