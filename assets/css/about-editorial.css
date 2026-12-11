@@ -10,10 +10,11 @@
 .luen-about-editorial .about-intro-statement p,.luen-about-editorial .about-identity-copy p,.luen-about-editorial .about-approach-header>p:not(.about-editorial-kicker),.luen-about-editorial .about-relationship-copy>p:not(.about-editorial-kicker){color:var(--about-text);font-size:clamp(16px,1.3vw,18px);line-height:1.85;margin:0 0 14px}
 .luen-about-editorial .about-intro-statement strong{font-weight:650}
 .luen-about-editorial .about-brand-line{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,26px);margin:30px auto 0;max-width:620px;color:#705b4a;font-size:11px;letter-spacing:.12em}
-.luen-about-editorial .about-brand-rule{height:1px;flex:1;background:var(--about-rule)}
-/* Reuse the official logo-word and logo-signal; scale their original proportions only. */
-.luen-about-editorial .about-brand-logo{--about-logo-size:clamp(32px,4.2vw,56px);gap:calc(var(--about-logo-size) * 8 / 22);flex-shrink:0}
-.luen-about-editorial .about-brand-logo .logo-word{font-size:var(--about-logo-size);color:#2A2521}
+.luen-about-editorial .about-brand-line>span:first-child,.luen-about-editorial .about-brand-line>span:last-child{flex:0 0 58px;text-align:center}
+.luen-about-editorial .about-brand-rule{height:1px;flex:1;min-width:0;background:var(--about-rule)}
+/* Keep the official wordmark and dot, but optically balance the enlarged About lockup. */
+.luen-about-editorial .about-brand-logo{--about-logo-size:clamp(32px,4.2vw,56px);gap:calc(var(--about-logo-size) * 5.5 / 22);flex-shrink:0;transform:translateX(calc(var(--about-logo-size) * .25))}
+.luen-about-editorial .about-brand-logo .logo-word{font-size:var(--about-logo-size);color:#2A2521;margin-inline-end:-.1em}
 .luen-about-editorial .about-brand-logo .logo-signal{width:calc(var(--about-logo-size) * 6 / 22);height:calc(var(--about-logo-size) * 6 / 22);background:#D56F40;box-shadow:none;transform:translateY(calc(var(--about-logo-size) * -5 / 22));flex-shrink:0}
 .luen-about-editorial .about-editorial-section{padding:clamp(40px,5vw,76px) 0;scroll-margin-top:96px}
 .luen-about-editorial .about-editorial-identity .container,.luen-about-editorial .about-editorial-belief .container,.luen-about-editorial .about-editorial-moments .container{max-width:1120px}
@@ -72,6 +73,7 @@
  .luen-about-editorial h2{font-size:clamp(26px,5.5vw,36px)}
  .luen-about-editorial .about-intro-statement{margin-top:18px}
  .luen-about-editorial .about-brand-line{margin-top:20px;font-size:10px}
+ .luen-about-editorial .about-brand-line>span:first-child,.luen-about-editorial .about-brand-line>span:last-child{flex-basis:50px}
  .luen-about-editorial .about-identity-layout{padding-top:24px}
  .luen-about-editorial .about-approach-header{margin-bottom:16px}
  .luen-about-editorial .about-intersection{max-width:380px}
