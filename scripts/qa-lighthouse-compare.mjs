@@ -17,6 +17,8 @@ for(const device of ['mobile','desktop'])for(let i=1;i<=(device==='mobile'?3:2);
     const prefix=path.join(dir,device+'-'+i+'-'+site);
     const args=[ports[site],'--quiet','--only-categories=performance',
       '--output=json','--output-path='+prefix,
+      // Block GA even when benchmarking a historical, unguarded baseline.
+      '--blocked-url-patterns','*googletagmanager.com/*','*google-analytics.com/*',
       '--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage',
       '--throttling-method=simulate',device==='desktop'?'--preset=desktop':'--form-factor=mobile'];
     const options={env:{...process.env,CHROME_PATH:chrome},timeout:150000,encoding:'utf8',maxBuffer:6*1024*1024};
