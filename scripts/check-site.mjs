@@ -293,7 +293,7 @@ const checks=[
   ['progressive scroll reveal activation',core.includes("classList.add('js-scroll-reveal')")],
   ['JavaScript failure visible-content fallback',design.includes('html:not(.js-scroll-reveal) body .sr')],
   ['warm partner-strip override',home.includes('section.brand-wall{background:#EEE6DA!important}')],
-  ['curated partner approach visible',home.includes('id="why-luen"')&&home.includes('CREATIVE DIRECTION')],
+  ['LUEN positioning retains three existing rows, localization, creator direction and post-publication insight',(()=>{const start=home.indexOf('<section class="luen-why"');const section=home.slice(start,home.indexOf('</section>',start));return start>=0&&(section.match(/class="luen-why-row"/g)||[]).length===3&&['일본 소비자의 선택','구매 동기','LOCAL INSIGHT','CREATIVE DIRECTION','EXECUTION &amp; INSIGHT','실제 협업 경험','제작 방향을 조율','발행 내용을 검수','확인 가능한 반응을 다음 전략','href="/about/"'].every(x=>section.includes(x));})()],
   ['featured partner editorial strip keeps portrait and both CTAs without the old oversized card',(()=>{
     const portrait='masubuchi-steamer-profile.webp';
     const styles=fs.readFileSync(path.join(root,'assets/css/creator-partnerships.css'),'utf8');
