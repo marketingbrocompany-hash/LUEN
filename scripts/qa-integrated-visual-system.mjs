@@ -9,6 +9,9 @@ const base=(process.env.LUEN_QA_URL||'http://127.0.0.1:4173').replace(/\/$/,'');
 const output=path.resolve('qa-screenshots','integrated-visual-system');
 fs.mkdirSync(output,{recursive:true});
 const failures=[],results=[];
+// Sitemap is the independent inventory of published insight detail routes.
+const expectedInsightRoutes=[...fs.readFileSync(path.resolve('sitemap.xml'),'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1]).pathname).filter(p=>p.startsWith('/insights/')&&p!=='/insights/').sort();
+if(expectedInsightRoutes.length<5||new Set(expectedInsightRoutes).size!==expectedInsightRoutes.length)throw Error('Invalid insight route inventory');
 const targets=[
   {url:'/',title:'LUEN WORKS ARCHIVE'},
   {url:'/about/',title:'좋은 브랜드가'},
@@ -70,6 +73,8 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
               guidebook:!!sel('#media-partnership .luen-guidebook-feature'),
               covers:covers.length,
               coverWidths:covers.map(c=>rect(c).w),
+              insightRoutes:[...document.querySelectorAll('.insights-grid .insight-card')].map(c=>c.getAttribute('href')).sort(),
+              coverDrawings:covers.map(c=>{const svg=c.querySelector('svg');if(!svg)return false;try{const b=svg.getBBox(),r=rect(svg);return b.width>0&&b.height>0&&r.w>=60&&r.h>0;}catch{return false;}}),
               mainH1:document.querySelector('h1')?.textContent?.trim()||''
             };
           },target.url);
@@ -86,8 +91,8 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             if(icon.viewBox!=='0 0 48 48'||icon.bboxW<1||icon.bboxH<1||icon.renderW<10)
               failures.push(label+': invisible/clipped icon '+JSON.stringify(icon));
           }
-          if(target.url==='/insights/'&&(report.covers!==5||report.coverWidths.some(w=>w<60)))
-            failures.push(label+': missing insight graphic covers '+JSON.stringify({covers:report.covers,widths:report.coverWidths}));
+          if(target.url==='/insights/'&&(report.covers!==expectedInsightRoutes.length||report.coverWidths.some(w=>w<60)||report.coverDrawings.some(ok=>!ok)||JSON.stringify(report.insightRoutes)!==JSON.stringify(expectedInsightRoutes)))
+            failures.push(label+': missing or invalid insight cards/graphic covers '+JSON.stringify({expected:expectedInsightRoutes,routes:report.insightRoutes,covers:report.covers,widths:report.coverWidths,drawings:report.coverDrawings}));
           // Save evidence at meaningful breakpoints; scroll before screenshots.
           if(['mobile-390','boundary-740','desktop-1440'].includes(size.name)){
             const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insights-grid':target.url==='/services/'?'.luen-core-grid':'.about-letter-header';
