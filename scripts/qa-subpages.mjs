@@ -270,7 +270,16 @@ try{
           await media.screenshot({path:path.join(screenshots,'services-media-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.evaluate(()=>window.scrollTo(0,0));
           const journey=await page.evaluate(()=>({height:document.querySelector('main').scrollHeight,sections:[...document.querySelectorAll('main>section')].map(e=>({id:e.id||e.getAttribute('aria-labelledby'),height:Math.round(e.getBoundingClientRect().height)})),caseResults:document.querySelectorAll('.luen-case-result').length,process:document.querySelectorAll('.luen-showcase-process li').length,duplicateImages:(()=>{const src=[...document.querySelectorAll('.luen-core-media img,.luen-showcase-case img')].map(e=>e.getAttribute('src'));return src.length-new Set(src).size;})()}));
-          if(journey.sections.length!==6||journey.caseResults!==3||journey.process!==4||journey.duplicateImages)fail(route,v.name,'Six-section sales journey: '+JSON.stringify(journey));
+          if(journey.sections.length!==6||journey.caseResults!==3||journey.process!==6||journey.duplicateImages)fail(route,v.name,'Six-section sales journey: '+JSON.stringify(journey));
+          const strategy=await page.evaluate(()=>{
+            const process=[...document.querySelectorAll('.luen-showcase-process li')];
+            const cards=[...document.querySelectorAll('.luen-core-card')];
+            const pkg=document.querySelector('.luen-core-package-link');
+            return {principles:document.querySelectorAll('.luen-core-approach li').length,platforms:document.querySelectorAll('.luen-showcase-platform-names dt').length,process:process.length,processCols:new Set(process.map(e=>Math.round(e.getBoundingClientRect().left))).size,overflow:[...process,...cards,...document.querySelectorAll('.luen-core-approach li,.luen-showcase-platform-names>div,.luen-core-package')].filter(e=>e.scrollWidth>e.clientWidth+2).length,copyFirst:cards.every(c=>c.querySelector('h3').getBoundingClientRect().top<c.querySelector('figure').getBoundingClientRect().top),packageHref:pkg?.getAttribute('href'),packageTap:pkg?.getBoundingClientRect().height};
+          });
+          if(strategy.principles!==3||strategy.platforms!==4||strategy.process!==6||strategy.processCols!==(v.width>820?3:v.width>560?2:1)||strategy.overflow||!strategy.copyFirst||strategy.packageHref!=='#marketing-packages'||strategy.packageTap<43.5)fail(route,v.name,'Strategy-first services layout: '+JSON.stringify(strategy));
+          await page.locator('#how-we-work').screenshot({path:path.join(screenshots,'services-process-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          console.log('LUEN_SERVICES_STRATEGY '+JSON.stringify({viewport:v.name,...strategy}));
           console.log('LUEN_SERVICES_JOURNEY '+JSON.stringify({viewport:v.name,...journey}));
           if(['desktop','mobile'].includes(v.name)){
             await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
