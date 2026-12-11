@@ -89,7 +89,7 @@ try{
     const page=await ctx.newPage();
     page.setDefaultTimeout(8000);
     page.setDefaultNavigationTimeout(30000);
-    for(const route of (v.servicesOnly?['/services/']:routes)){
+    for(const route of (v.servicesOnly?['/services/','/about/']:routes)){
       const jsErrors=[],httpErrors=[];
       const onError=e=>jsErrors.push(String(e?.message||e).slice(0,220));
       const onResponse=r=>{
@@ -224,6 +224,21 @@ try{
         if(['/creators/ikeda-mako/','/creators/masubuchi-sachiyo/','/cases/ikeda-edita/'].includes(route)){
           const dotted=await page.locator('main h1,main h2,main h3,main h4').evaluateAll(els=>els.map(e=>e.textContent.trim()).filter(t=>t.endsWith('.')));
           if(dotted.length)fail(route,v.name,'Heading ends in period: '+dotted.join(' | '));
+        }
+        if(route==='/about/'){
+          const about=await page.evaluate(()=>{
+            const principles=[...document.querySelectorAll('.about-principle')];
+            const platforms=[...document.querySelectorAll('.about-platform strong')].map(e=>e.textContent.trim());
+            const roles=[...document.querySelectorAll('.about-operating-grid article')];
+            const links=[...document.querySelectorAll('main a')].map(e=>e.getAttribute('href'));
+            return {principles:principles.map(e=>e.querySelector('h3').textContent.trim()),platforms,roles:roles.map(e=>e.querySelector('h3').textContent.trim()),overflow:[...principles,...roles,...document.querySelectorAll('.about-platform')].filter(e=>e.scrollWidth>e.clientWidth+2).length,links,icons:document.querySelectorAll('.lv-icon-tile svg').length,textChars:document.querySelector('main').innerText.replace(/\s+/g,'').length};
+          });
+          if(about.principles.join('|')!=='브랜드의 본질|현지 소비자의 관점|콘텐츠의 진정성|성과와 다음 전략'||about.platforms.join('|')!=='YouTube|Instagram|TikTok|X · Threads|Ameba Blog'||about.roles.join('|')!=='브랜드|LUEN|함께'||about.overflow||about.icons!==9||!['/contact/','/services/#how-we-work','/services/#media-partnership','/services/','/cases/'].every(h=>about.links.includes(h)))fail(route,v.name,'About brand positioning: '+JSON.stringify(about));
+          console.log('LUEN_ABOUT_POSITIONING '+JSON.stringify({viewport:v.name,...about}));
+          if(['desktop','mobile'].includes(v.name)){
+            await page.locator('.about-principles').screenshot({path:path.join(screenshots,'about-principles-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+            await page.locator('.about-operating-grid').screenshot({path:path.join(screenshots,'about-roles-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          }
         }
         if(route==='/services/'){
           const showcase=await page.evaluate(()=>{
