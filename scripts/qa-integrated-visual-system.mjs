@@ -11,7 +11,7 @@ fs.mkdirSync(output,{recursive:true});
 const failures=[],results=[];
 const targets=[
   {url:'/',title:'LUEN WORKS ARCHIVE'},
-  {url:'/about/',title:'크리에이터를'},
+  {url:'/about/',title:'좋은 브랜드가'},
   {url:'/services/',title:'목표가 다르면'},
   {url:'/insights/',title:'검색을 위한'}
 ];
@@ -64,7 +64,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
               archiveRect:rect(archive),
               flowItems:items,
               flowOverflow:flow?flow.scrollWidth-flow.clientWidth:null,
-              aboutBridgeArrows:document.querySelectorAll('.about-bridge-arrow svg').length,
+              aboutEditorial:!!sel('.luen-about-editorial'),aboutSections:document.querySelectorAll('.luen-about-editorial > section').length,aboutLetter:document.querySelectorAll('.about-letter-body > p').length,aboutLetterLast:sel('.luen-about-editorial')?.lastElementChild?.id==='our-perspective',aboutIdentity:!!sel('#our-identity'),aboutImages:document.querySelectorAll('.about-editorial-photo img').length,aboutIntersection:document.querySelectorAll('.about-intersection-svg circle').length,aboutCriteria:document.querySelectorAll('.about-approach-list>div').length,
               icons,
               coreCards:document.querySelectorAll('.luen-core-card').length,
               guidebook:!!sel('#media-partnership .luen-guidebook-feature'),
@@ -80,7 +80,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             if(report.flowOverflow>3)failures.push(label+': timeline overflow '+report.flowOverflow);
             if(size.width<=720&&Math.abs(report.flowItems[1]?.x-report.flowItems[0]?.x)>4)failures.push(label+': expected vertical timeline at <=720');
           }
-          if(target.url==='/about/'&& (report.aboutBridgeArrows!==2||report.icons.length!==9))failures.push(label+': missing About visuals '+JSON.stringify({arrows:report.aboutBridgeArrows,icons:report.icons.length}));
+          if(target.url==='/about/'&&(!report.aboutEditorial||report.aboutSections!==5||report.aboutLetter!==19||!report.aboutLetterLast||!report.aboutIdentity||report.aboutImages!==1||report.aboutIntersection!==3||report.aboutCriteria!==3||report.icons.length!==0))failures.push(label+': About narrative or media missing');
           if(target.url==='/services/'&&(report.coreCards!==2||!report.guidebook))failures.push(label+': expected two core service cards and a guidebook feature');
           for(const icon of report.icons){
             if(icon.viewBox!=='0 0 48 48'||icon.bboxW<1||icon.bboxH<1||icon.renderW<10)
@@ -90,7 +90,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             failures.push(label+': missing insight graphic covers '+JSON.stringify({covers:report.covers,widths:report.coverWidths}));
           // Save evidence at meaningful breakpoints; scroll before screenshots.
           if(['mobile-390','boundary-740','desktop-1440'].includes(size.name)){
-            const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insights-grid':target.url==='/services/'?'.luen-core-grid':'.about-principles';
+            const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insights-grid':target.url==='/services/'?'.luen-core-grid':'.about-letter-header';
             await page.locator(targetEl).first().scrollIntoViewIfNeeded();
             await page.waitForTimeout(250);
             await page.screenshot({path:path.join(output,engine.name+'-'+size.name+'-'+(target.url==='/'?'home':target.url.slice(1,-1))+'.jpg'),type:'jpeg',quality:76});
