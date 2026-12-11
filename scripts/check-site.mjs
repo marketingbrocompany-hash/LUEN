@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import {buildFromRoot as buildInsightsRss} from './generate-insights-rss.mjs';
 
 const root=process.cwd();
 const errors=[];
@@ -69,6 +70,14 @@ for(const filename of cssFiles) {
   const opens=(css.match(/{/g)||[]).length,closes=(css.match(/}/g)||[]).length;
   if(opens!==closes)errors.push(filename+': brace count differs ('+opens+' vs '+closes+')');
 }
+
+// Ensure committed RSS matches all public insight titles, dates, URLs and full bodies.
+try{
+  const expected=buildInsightsRss(root),actual=fs.readFileSync(path.join(root,'insights/rss.xml'),'utf8');
+  if(actual!==expected)errors.push('Stale INSIGHTS RSS: regenerate with node scripts/generate-insights-rss.mjs');
+  if(!fs.readFileSync(path.join(root,'insights/index.html'),'utf8').includes('type="application/rss+xml" title="루엔(LUEN) INSIGHTS" href="/insights/rss.xml"'))errors.push('Missing RSS discovery link');
+  console.log('LUEN_RSS_QA '+JSON.stringify({items:(expected.match(/<item>/g)||[]).length,bytes:Buffer.byteLength(expected),matches:actual===expected}));
+}catch(error){errors.push('INSIGHTS RSS: '+error.message);}
 
 // Behavioral regression checks on the homepage's required content.
 const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
