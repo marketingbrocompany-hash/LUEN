@@ -82,6 +82,14 @@ const finish=fs.readFileSync(path.join(root,'assets/css/luen-finish.css'),'utf8'
 const designedPages=htmlFiles.filter(filename=>
   fs.readFileSync(path.join(root,filename),'utf8').includes('luen-v3.css?v=')
 );
+// Brand search: one stable organization/site entity, Korean name visible to users.
+const brandGraph=[...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).flatMap(n=>n['@graph']||[n]);
+const brandOrg=brandGraph.filter(n=>n['@type']==='Organization'),brandSite=brandGraph.filter(n=>n['@type']==='WebSite');
+const brandAbout=fs.readFileSync(path.join(root,'about/index.html'),'utf8');
+if(brandOrg.length!==1||brandSite.length!==1||brandOrg[0]?.name!=='LUEN'||brandSite[0]?.name!=='LUEN'||brandOrg[0]?.legalName!=='루엔'||![brandOrg[0],brandSite[0]].every(n=>n?.alternateName?.includes('루엔')&&n?.url==='https://luenkorea.com/')||brandSite[0]?.publisher?.['@id']!==brandOrg[0]?.['@id'])errors.push('Branded SEO: organization and website identity mismatch');
+for(const [filename,html] of [['index.html',home],['about/index.html',brandAbout]]){
+  if(!/<title>루엔\(LUEN\)/.test(html)||!/<meta name="description" content="루엔\(LUEN\)/.test(html)||!/<main\b[\s\S]*?<strong>루엔\(LUEN\)은/.test(html)||!html.includes('<meta property="og:site_name" content="LUEN"/>'))errors.push(filename+': Korean/English brand naming missing or inconsistent');
+}
 // Analytics isolation: inspect every real public HTML file, not just the homepage.
 const analyticsRef='<script src="/assets/js/analytics-init.js?v=20261211-1"></script>';
 const analyticsCode=fs.readFileSync(path.join(root,'assets/js/analytics-init.js'),'utf8');
