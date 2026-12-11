@@ -390,6 +390,7 @@ const checks=[
       &&!creator.includes('위 항목은 LUEN의 제안 가능 분야이며')
       &&['#creator-identity','#bibigo-feature','#korea-food-content','#brand-fit'].every(x=>creator.includes('href="'+x+'"'));
   })()],
+  ['Case hub uses consistent video-level evidence and clinic attribution',(()=>{const hub=fs.readFileSync(path.join(root,'cases/index.html'),'utf8');return ['97만·49만','영상별 조회수','292.5만','릴스 1편 조회수','예약 · 클리닉 측 확인','14포켓 숄더백 공동개발'].every(x=>hub.includes(x))&&!hub.includes('30-DAY VIEWS')&&!hub.includes('2M+');})()],
   ['Masubuchi social metrics and bibigo reel screenshot proof stay consistent',(()=>{
     const creator=fs.readFileSync(path.join(root,'creators/masubuchi-sachiyo/index.html'),'utf8');
     const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -404,7 +405,7 @@ const checks=[
       &&creator.includes('class="luen-bibigo-full-screenshot"')
       &&!creator.includes('class="luen-bibigo-highlight"')
       &&!creator.includes('class="luen-bibigo-proof"')
-      &&home.includes('숏폼 합산 <strong>292만+ 조회</strong>')
+      &&home.includes('릴스 1편 <strong>292.5만 조회</strong>')
       &&home.includes('<p class="luen-case-note">일본 식품 캠페인 콘텐츠</p>')
       &&!home.includes('온라인 식품 구매 · 오프라인 맛집 방문 전환')
       &&home.includes('INSTAGRAM</small><strong>약 6.8만')
