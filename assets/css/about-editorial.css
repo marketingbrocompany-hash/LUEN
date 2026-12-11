@@ -39,7 +39,6 @@
 .luen-about-editorial .about-editorial-link:focus-visible,.luen-about-editorial .about-editorial-related a:focus-visible{outline:2px solid var(--about-accent);outline-offset:4px}
 .luen-about-editorial .about-editorial-related{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:26px;padding-top:12px;border-top:1px solid var(--about-rule)}
 .luen-about-editorial .about-editorial-related a{display:inline-flex;align-items:center;min-height:44px;color:#605145;font-size:14px;text-decoration:underline;text-underline-offset:4px}
-.luen-about-editorial .about-editorial-related a:last-child{margin-left:auto;font-weight:680;color:var(--about-accent)}
 .luen-about-editorial .about-editorial-letter{background:var(--about-paper);border-top:1px solid var(--about-rule);padding-block:clamp(44px,6vw,88px)}
 .luen-about-editorial .about-letter-layout{display:block;max-width:780px;margin-inline:auto}
 .luen-about-editorial .about-letter-header{padding:0 0 26px;margin-bottom:28px;border-bottom:1px solid var(--about-rule)}
@@ -67,7 +66,6 @@
  .luen-about-editorial .about-intersection{max-width:380px}
  .luen-about-editorial .about-editorial-photo{justify-self:center;max-width:250px}
  .luen-about-editorial .about-editorial-related{gap:0 16px;margin-top:20px}
- .luen-about-editorial .about-editorial-related a:last-child{margin-left:0}
  .luen-about-editorial .about-letter-header{padding-bottom:22px;margin-bottom:24px}
  .luen-about-editorial .about-letter-header h2{font-size:clamp(27px,5.8vw,36px)}
  .luen-about-editorial .about-letter-body>p{font-size:16px;line-height:1.85;margin-bottom:16px}
