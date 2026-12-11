@@ -13,7 +13,7 @@ const routes=[
   '/services/instagram-influencer-marketing/',
   '/cases/', '/cases/herahera-seoul-fnb/', '/cases/ikeda-edita/',
   '/cases/yuki-clinic/',
-  '/insights/', '/insights/how-to-choose-japan-marketing-agency/',
+  '/insights/', '/insights/creator-content-in-store-experience/', '/insights/how-to-choose-japan-marketing-agency/',
   '/insights/japan-inbound-creator-marketing/',
   '/insights/japan-market-entry-preparation/',
   '/insights/japan-influencer-marketing-cost/',
