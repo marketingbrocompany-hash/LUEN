@@ -8,7 +8,7 @@ import path from 'node:path';
 const BASE=(process.env.LUEN_QA_URL || 'https://luen-preview.pages.dev').replace(/\/$/,'');
 const routes=[
   '/', '/about/', '/services/',
-  '/services/japan-inbound/', '/services/youtube-creator-marketing/',
+  '/services/youtube-creator-marketing/',
   '/services/instagram-influencer-marketing/',
   '/cases/', '/cases/herahera-seoul-fnb/', '/cases/ikeda-edita/',
   '/cases/yuki-clinic/',
@@ -568,6 +568,16 @@ try{
         console.log('LUEN_LEGACY_SERVICE_PASS '+JSON.stringify({viewport:v.name,from:legacy,to:'/services/#'+anchor}));
       }catch(e){fail(legacy,v.name,'Legacy service redirect failed: '+String(e.message).slice(0,250));}
     }
+    try{
+      const legacy='/services/japan-inbound/', target='/insights/japan-inbound-creator-marketing/';
+      await page.goto(BASE+legacy+'?utm_source=qa',{waitUntil:'domcontentloaded',timeout:30000});
+      await page.waitForURL(url=>url.pathname===target,{timeout:13000});
+      await page.locator('#article-title').waitFor({state:'visible',timeout:13000});
+      for(const href of ['/services/#media-partnership','/insights/creator-content-in-store-experience/','/cases/herahera-seoul-fnb/','/cases/yuki-clinic/','/contact/']){
+        if(!await page.locator('main a[href="'+href+'"]').count())fail(legacy,v.name,'Consolidated inbound guide missing '+href);
+      }
+      console.log('LUEN_LEGACY_SERVICE_PASS '+JSON.stringify({viewport:v.name,from:legacy,to:target}));
+    }catch(e){fail('/services/japan-inbound/',v.name,'Legacy inbound redirect failed: '+String(e.message).slice(0,250));}
     // Retired bibigo case is no longer a content page; old bookmarks must still work.
     try {
       const legacy='/cases/masubuchi-bibigo/', canonical='/creators/masubuchi-sachiyo/';
