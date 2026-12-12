@@ -1,0 +1,65 @@
+name: LUEN controlled case-image Lighthouse A/B (no deploy)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  same-runner-lighthouse:
+    if: ${{ github.event.pull_request.head.ref == 'perf/case-image-variants-20261025' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: home
+            route: /
+    steps:
+      - name: Checkout exact PR candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Checkout exact PR base for apples-to-apples A/B
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: _baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chrome Lighthouse and check existing benchmark
+        run: |
+          npm install --no-save --no-package-lock lighthouse@12 playwright@1.56.1
+          npx playwright install --with-deps chromium
+          node --check scripts/qa-lighthouse-compare.mjs
+      - name: Serve both exact sites locally, never deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --directory _baseline --bind 127.0.0.1 >/tmp/luen-lh-final-release-base.log 2>&1 &
+          python3 -m http.server 4174 --directory . --bind 127.0.0.1 >/tmp/luen-lh-final-release-candidate.log 2>&1 &
+          for i in {1..25}; do
+            if curl -fsSo /tmp/luen-lh-base.html http://127.0.0.1:4173/ && curl -fsSo /tmp/luen-lh-candidate.html http://127.0.0.1:4174/; then break; fi
+            sleep 1
+          done
+          test -s /tmp/luen-lh-base.html
+          test -s /tmp/luen-lh-candidate.html
+          cmp _baseline/index.html /tmp/luen-lh-base.html
+          cmp index.html /tmp/luen-lh-candidate.html
+      - name: Compare 3x mobile and 2x desktop Lighthouse samples
+        env:
+          LUEN_LH_ROUTE: ${{ matrix.route }}
+          LUEN_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          LUEN_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/qa-lighthouse-compare.mjs
+      - name: Retain A/B simulated Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luen-case-images-lighthouse-ab
+          path: qa-screenshots/lighthouse-compare/
+          retention-days: 10
+          if-no-files-found: warn

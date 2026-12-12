@@ -12,6 +12,8 @@ function walk(dir) {
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
     if(['.git','node_modules','.vercel'].includes(entry.name))continue;
     const filename=path.join(dir,entry.name);
+    // A/B jobs checkout independent historical Git trees here. They are not candidate files.
+    if(dir===root&&entry.isDirectory()&&['_baseline','lh-baseline'].includes(entry.name)&&fs.existsSync(path.join(filename,'.git')))continue;
     if(entry.isDirectory())walk(filename);
     else if(entry.isFile())allFiles.push(path.relative(root,filename).replaceAll(path.sep,'/'));
   }
