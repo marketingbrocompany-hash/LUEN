@@ -117,6 +117,20 @@ console.log('LUEN_RETIRED_SERVICE_QA '+JSON.stringify({routes:retiredServices.le
 if(!fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8').includes('프로젝트 범위에 포함되는 경우 조율합니다.')||!['/services/#marketing-objectives','/services/#media-partnership','/insights/creator-content-in-store-experience/','/cases/herahera-seoul-fnb/','/cases/yuki-clinic/','/contact/'].every(link=>fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8').includes('href="'+link+'"')))errors.push('Consolidated inbound guide lost service scope, evidence or inquiry paths');
 
 
+
+// Platform detail pages retain real offer/case content, while project process and
+// package detail live in their authoritative pages. Verify visible FAQ vs schema.
+for(const p of ['services/youtube-creator-marketing/index.html','services/instagram-influencer-marketing/index.html']){
+  const html=fs.readFileSync(path.join(root,p),'utf8');
+  const main=html.slice(html.indexOf('<main'),html.indexOf('</main>'));
+  const normalize=s=>s.replace(/<[^>]*>/g,'').replaceAll('&amp;','&').trim();
+  const faqs=[...main.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(m=>[normalize(m[1]),normalize(m[2])]);
+  const schema=[...html.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).filter(x=>x['@type']==='FAQPage');
+  if(schema.length!==1||faqs.length<3||JSON.stringify(faqs)!==JSON.stringify(schema[0].mainEntity.map(x=>[x.name,x.acceptedAnswer.text])))errors.push(p+': FAQ text/schema mismatch');
+  if(!main.includes('href="/project-guide/"')||main.includes('yt-process-compact')||main.includes('instagram-process-compact')||!main.includes('href="/services/#marketing-packages">서비스 패키지</a>'))errors.push(p+': shared guide/package link missing or duplicated process');
+}
+console.log('LUEN_PLATFORM_DETAIL_QA '+JSON.stringify({pages:2,faqSchema:'visible exact match',sharedProjectGuide:true}));
+
 const motionCss=fs.readFileSync(path.join(root,'assets/css/luen-motion.css'),'utf8');
 const motionJs=fs.readFileSync(path.join(root,'assets/js/luen-motion.js'),'utf8');
 const finish=fs.readFileSync(path.join(root,'assets/css/luen-finish.css'),'utf8');
