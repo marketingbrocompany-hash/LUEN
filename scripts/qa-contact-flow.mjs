@@ -28,6 +28,9 @@ try{
         'name="privacy_consent"','name="overseas_transfer_consent"','name="_subject"']){
         if(!body.includes(key))fail(route,'payload','Expected form field absent: '+key);
       }
+      if(route==='/contact/'&&responseMode==='success'){
+        if(!body.includes('name="marketing_goal"')||!body.includes('name="service_requested"')||!body.includes('YouTube PPL')||!body.includes('package_youtube_instagram_plus'))fail(route,'payload','New optional selections or original source attribution missing');
+      }
       submittedNames.push(req.url().replace(/https:\/\/formspree\.io\/f\//,''));
       if(responseMode==='success')
         await r.fulfill({status:200,contentType:'application/json',
@@ -40,7 +43,7 @@ try{
     const jsErrors=[];
     page.on('pageerror',e=>jsErrors.push(String(e.message).slice(0,240)));
     try{
-      const result=await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:45000});
+      const result=await page.goto(BASE+route+(route==='/contact/'?'?service=package-youtube-instagram-plus':''),{waitUntil:'domcontentloaded',timeout:45000});
       if(result?.status()!==200)fail(route,'load','HTTP '+result?.status());
       const form=page.locator('#contactForm');
       if(await form.count()!==1)throw new Error('Missing contact form');
@@ -68,18 +71,23 @@ try{
       const invalid=await page.locator('#email').evaluate(e=>({
         valid:e.checkValidity(),message:e.validationMessage,custom:e.validity.customError
       }));
+      const beforeSuccessEvents=await page.evaluate(()=>window.dataLayer?.filter(e=>e?.[0]==='event'&&e?.[1]==='generate_lead').length||0);
+      if(beforeSuccessEvents!==0)fail(route,'false-conversion','Lead emitted for invalid contact');
       if(invalid.valid||!invalid.custom||posts!==0)
         fail(route,'contact-method','Empty email and phone bypassed validation: '+JSON.stringify({invalid,posts}));
       // Restore valid email; submit with fake endpoint response. No real email.
       await page.locator('#email').fill('test@invalid.example');
+      if(route==='/contact/'){await page.locator('#marketingGoal').selectOption({label:'일본 시장 진출'});await page.locator('#serviceRequested').selectOption('YouTube PPL');}
       await form.locator('button[type="submit"]').click();
       await page.waitForTimeout(250);
       const success=await page.evaluate(()=>({
         success:document.querySelector('#contactForm')?.classList.contains('is-success'),
         busy:document.querySelector('#contactForm')?.classList.contains('is-submitting'),
         event:window.dataLayer?.some(e=>e?.[0]==='event' && e?.[1]==='generate_lead'),
+        leads:(window.dataLayer||[]).filter(e=>e?.[0]==='event'&&e?.[1]==='generate_lead').map(e=>e[2]),
         feedback:document.querySelector('#copyStatus')?.textContent?.trim()
       }));
+      if(success.leads.length!==1||success.leads[0]?.source_case!==(route==='/contact/'?'package_youtube_instagram_plus':'direct')||success.leads[0]?.page_path!==route||Object.keys(success.leads[0]||{}).some(k=>!['method','form_id','source_case','page_path'].includes(k))||/test@invalid\.example|Automation Test|LUEN QA SIMULATED|YouTube PPL/.test(JSON.stringify(success.leads)))fail(route,'analytics-payload','Unexpected lead count, attribution or personal data in event');
       if(posts!==1||!success.success||success.busy||!success.event)
         fail(route,'mock-success','Success simulation failed: '+JSON.stringify({posts,success}));
       await page.screenshot({path:path.join(dest,route==='/'?'homepage-success.jpg':'contact-success.jpg'),
@@ -110,15 +118,17 @@ try{
         success:document.querySelector('#contactForm')?.classList.contains('is-success'),
         error:document.querySelector('#copyStatus')?.classList.contains('is-error'),
         message:document.querySelector('#copyStatus')?.textContent?.trim(),
-        busy:document.querySelector('#contactForm')?.classList.contains('is-submitting')
+        busy:document.querySelector('#contactForm')?.classList.contains('is-submitting'),
+        leadCount:(window.dataLayer||[]).filter(e=>e?.[0]==='event'&&e?.[1]==='generate_lead').length
       }));
+      if(failure.leadCount!==1)fail(route,'false-conversion','Lead emitted after failed submission');
       if(posts!==2||failure.success||!failure.error||failure.busy||!failure.message)
         fail(route,'mock-failure','Error response not handled: '+JSON.stringify({posts,failure}));
       if(jsErrors.length)fail(route,'js-errors',JSON.stringify([...new Set(jsErrors)]));
       outcomes.push({route,formActionConfigured:!!action,requiredConsentCount:2,
         invalidContactBlocked:invalid.custom,successShown:success.success,
         resetWorks:!reset.success && !reset.buttonDisabled,errorShown:failure.error,
-        generateLeadQueued:success.event,mockedRequests:posts});
+        generateLeadQueued:success.event,leadCount:success.leads.length,leadSource:success.leads[0]?.source_case,failedSubmitLeadCount:failure.leadCount,mockedRequests:posts});
     }catch(e){fail(route,'exception',String(e.message).slice(0,600))}
     await context.close();
   }
@@ -127,19 +137,107 @@ try{
   // This is navigation-only: never submit real or simulated Formspree messages here.
   const ctaContext=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
   await ctaContext.route(/^https:\/\/formspree\.io\//,r=>r.abort());
+  await ctaContext.route(/https:\/\/(?:www\.)?(?:googletagmanager\.com|google-analytics\.com)\//,r=>r.abort());
+  // Keep navigation-only analytics assertions local; never transmit QA events.
   const ctaPage=await ctaContext.newPage();
+  const checkInquiryClick=async (page,link,route,expectedPosition)=>{
+    const result=await link.evaluate(a=>{
+      const entries=()=>Array.from(window.dataLayer||[]).filter(e=>e?.[0]==='event');
+      const before=entries().length;
+      // Observe one click without navigation. Existing real-click navigation checks follow.
+      a.addEventListener('click',e=>e.preventDefault(),{once:true});
+      a.click();
+      return entries().slice(before).map(e=>({name:e[1],params:e[2]}));
+    });
+    const clicks=result.filter(e=>e.name==='cta_click');
+    const p=clicks[0]?.params||{};
+    if(clicks.length!==1||p.target_section!=='/contact/'||p.page_path!==route||!p.cta_label||(expectedPosition&&p.cta_position!==expectedPosition)||result.some(e=>e.name==='generate_lead')||JSON.stringify(result).includes('?service=')||JSON.stringify(result).includes('?inquiry='))
+      fail(route,'inquiry-click-analytics','Unexpected event count, destination, source, or privacy '+JSON.stringify(result));
+    outcomes.push({route,inquiryClickCount:clicks.length,contactTarget:p.target_section,position:p.cta_position,leadCount:result.filter(e=>e.name==='generate_lead').length});
+  };
+  // The three platform-card CTAs were intentionally replaced by ONE consultation
+  // link. Direct legacy service deep links remain supported for older campaigns.
   const serviceTests=[
-    {label:'YouTube 롱폼 캠페인 상담',key:'youtube-longform',platform:'YouTube',source:'service_youtube_longform',name:'YouTube 롱폼'},
-    {label:'Instagram Reels 캠페인 상담',key:'instagram-reels',platform:'Instagram',source:'service_instagram_reels',name:'Instagram Reels'},
-    {label:'TikTok 시리즈형 숏폼 캠페인 상담',key:'tiktok-series',platform:'TikTok',source:'service_tiktok_series',name:'TikTok 시리즈형 숏폼'}
+    {key:'instagram',platform:'Instagram',source:'service_instagram',name:'Instagram 크리에이터 마케팅'},
+    {key:'youtube-longform',platform:'YouTube',source:'service_youtube_longform',name:'YouTube 롱폼'},
+    {key:'instagram-reels',platform:'Instagram',source:'service_instagram_reels',name:'Instagram Reels'},
+    {key:'tiktok-series',platform:'TikTok',source:'service_tiktok_series',name:'TikTok 시리즈형 숏폼'},
+    {"key":"package-instagram-basic","name":"INSTAGRAM BASIC","platform":"Instagram","source":"package_instagram_basic"},
+    {"key":"package-instagram-standard","name":"INSTAGRAM STANDARD","platform":"Instagram","source":"package_instagram_standard"},
+    {"key":"package-youtube-instagram-basic","name":"YOUTUBE × INSTAGRAM BASIC","platform":"복수 플랫폼 / 제안 필요","source":"package_youtube_instagram_basic"},
+    {"key":"package-youtube-instagram-plus","name":"YOUTUBE × INSTAGRAM PLUS","platform":"복수 플랫폼 / 제안 필요","source":"package_youtube_instagram_plus"},
+    {key:'travel-guidebook',name:'일본 현지 여행 가이드북 제휴',platform:'일본 현지 여행 가이드북',source:'service_travel_guidebook'}
   ];
   try{
     await ctaPage.goto(BASE+'/',{waitUntil:'domcontentloaded',timeout:45000});
+    await checkInquiryClick(ctaPage,ctaPage.locator('a.nav-contact[href="/contact/"]').first(),'/','nav');
+    const unified=ctaPage.locator('#services .luen-service-unified-cta');
+    const unifiedCount=await unified.count();
+    const duplicateCardLinks=await ctaPage.locator('#services a[href]:not(.luen-service-unified-cta)').count();
+    if(unifiedCount!==1||duplicateCardLinks!==0)
+      fail('/','service-cta','Expected exactly 1 unified CTA, 0 card CTAs: '+JSON.stringify({unifiedCount,duplicateCardLinks}));
+    else{
+      const href=await unified.getAttribute('href');
+      if(href!=='/services/')fail('/','service-url','Unified services URL incorrect: '+href);
+      await unified.click();
+      await ctaPage.waitForURL('**/services/',{timeout:15000});
+      for(const route of ['/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/']){
+        const link=ctaPage.locator('#core-services .luen-core-link[href="'+route+'"]');
+        if(await link.count()!==1)fail('/services/','detail-cta','Expected one detail link '+route);
+        else{
+          await link.click();
+          await ctaPage.waitForURL('**'+route,{timeout:15000});
+          if(await ctaPage.locator('main h1').count()!==1)fail(route,'detail-navigation','Detail heading missing');
+          await ctaPage.goBack({waitUntil:'domcontentloaded'});
+          await ctaPage.waitForURL('**/services/',{timeout:15000});
+        }
+      }
+      const media=ctaPage.locator('a[href="#media-partnership"]').first();
+      await media.click();
+      await ctaPage.waitForURL('**/services/#media-partnership');
+      if(await ctaPage.locator('#media-partnership [data-guidebook-gallery]').count()!==1)fail('/services/','guidebook-navigation','Guidebook gallery missing');
+      await ctaPage.goto(BASE+'/contact/',{waitUntil:'domcontentloaded',timeout:45000});
+      const navigation=await ctaPage.locator('#contactForm').evaluate(form=>({
+        configured:!!form.getAttribute('action')?.startsWith('https://formspree.io/'),
+        platform:form.querySelector('#platform')?.value,
+        source:form.querySelector('input[name="source_case"]')?.value,
+        serviceNoteHidden:form.querySelector('#selectedServiceNote')?.hidden
+      }));
+      if(!navigation.configured||navigation.platform||navigation.source||!navigation.serviceNoteHidden)
+        fail('/contact/','direct-inquiry','Direct inquiry has stale service context: '+JSON.stringify(navigation));
+      outcomes.push({route:'/services/',singleCTA:true,navigated:true,serviceNotPreselected:!navigation.platform,formSubmitted:false});
+
+    }
+    // A general Instagram inquiry must not assume Reels when Feed is also offered.
+    const igRoute='/services/instagram-influencer-marketing/';
+    await ctaPage.goto(BASE+igRoute,{waitUntil:'domcontentloaded',timeout:45000});
+    const igCtas=ctaPage.locator('a[href="/contact/?service=instagram"]');
+    if(await igCtas.count()!==3||await ctaPage.locator('a[href="/contact/?service=instagram-reels"]').count()!==0)
+      fail(igRoute,'format-neutral-cta','Expected three platform-level inquiry links and no forced Reels link');
+    else{
+      await checkInquiryClick(ctaPage,ctaPage.locator('.luen-page-hero a[href="/contact/?service=instagram"]'),igRoute,'hero');
+      await ctaPage.locator('.luen-page-hero a[href="/contact/?service=instagram"]').click();
+      await ctaPage.waitForURL('**/contact/?service=instagram',{timeout:15000});
+      if(await ctaPage.locator('#serviceRequested').inputValue()!=='Instagram 크리에이터 마케팅')
+        fail(igRoute,'format-neutral-prefill','General inquiry did not preserve platform context');
+      for(const format of ['Instagram Feed','Instagram Reels']){
+        await ctaPage.locator('#serviceRequested').selectOption(format);
+        if(await ctaPage.locator('#platform').inputValue()!=='Instagram'||await ctaPage.locator('#serviceRequested').inputValue()!==format)
+          fail(igRoute,'manual-instagram-format','Unable to select '+format);
+      }
+      if(await ctaPage.locator('input[name="source_case"]').inputValue()!=='service_instagram')
+        fail(igRoute,'format-attribution','Platform inquiry source changed');
+    }
+    await ctaPage.goto(BASE+'/services/#marketing-packages',{waitUntil:'domcontentloaded',timeout:45000});
+    for(const item of serviceTests.filter(x=>x.key.startsWith('package-'))){
+      const packageLink=ctaPage.locator('#marketing-packages a[href="/contact/?service='+item.key+'"]');
+      if(await packageLink.count()!==1)fail('/services/','package-cta','Missing or duplicate package link '+item.key);
+      else await checkInquiryClick(ctaPage,packageLink,'/services/');
+    }
+    const guideLink=ctaPage.locator('#media-partnership a[href="/contact/?service=travel-guidebook"]');
+    if(await guideLink.count()!==1)fail('/services/','guidebook-cta','Expected one guidebook inquiry link');
+    else{await checkInquiryClick(ctaPage,guideLink,'/services/');await guideLink.click();await ctaPage.waitForURL('**/contact/?service=travel-guidebook');}
     for(const item of serviceTests){
-      const link=ctaPage.locator('a[aria-label="'+item.label+'"]');
-      if(await link.count()!==1){fail('/','service-cta','Missing '+item.label);continue;}
-      const href=await link.getAttribute('href');
-      if(href!=='/contact/?service='+item.key)fail('/','service-url','Incorrect deep link '+item.label+': '+href);
       const inquiry=await ctaContext.newPage();
       await inquiry.goto(BASE+'/contact/?service='+item.key,{waitUntil:'domcontentloaded',timeout:45000});
       const selected=await inquiry.locator('#contactForm').evaluate(form=>({
@@ -147,14 +245,18 @@ try{
         source:form.querySelector('input[name="source_case"]')?.value,
         note:form.querySelector('#selectedServiceNote')?.textContent?.trim(),
         visible:!form.querySelector('#selectedServiceNote')?.hidden,
-        creatorRequested:form.querySelector('#creatorRequested')?.value
+        creatorRequested:form.querySelector('#creatorRequested')?.value,
+        requestedService:form.querySelector('#serviceRequested')?.value
       }));
       if(selected.platform!==item.platform||selected.source!==item.source||
-        selected.note!=='선택한 상담 주제: '+item.name||!selected.visible||selected.creatorRequested)
+        selected.note!=='선택한 상담 주제: '+item.name||!selected.visible||selected.creatorRequested||selected.requestedService!==item.name)
         fail('/contact/','service-prefill',item.key+': '+JSON.stringify(selected));
       await inquiry.locator('#platform').selectOption('X');
       const isHidden=await inquiry.locator('#selectedServiceNote').isHidden();
-      if(!isHidden)fail('/contact/','manual-selection','Service tag not hidden after manual platform change');
+      if(!isHidden||await inquiry.locator('#serviceRequested').inputValue())fail('/contact/','manual-selection','Conflicting service selection not cleared');
+      await inquiry.locator('#serviceRequested').selectOption('YouTube PPL');
+      if(await inquiry.locator('#platform').inputValue()!=='YouTube')fail('/contact/','manual-service','Platform not synced to service');
+      if(await inquiry.locator('input[name="source_case"]').inputValue()!==item.source)fail('/contact/','entry-source','Original CTA attribution lost');
       await inquiry.close();
       outcomes.push({route:'/contact/?service='+item.key,platformPreselected:selected.platform===item.platform,contextShown:selected.visible,manualChangeWorks:isHidden,formSubmitted:false});
     }
@@ -178,6 +280,33 @@ try{
     if(!creatorState.selected||creatorState.source!=='creator_masubuchi'||!creatorState.requested)
       fail('/contact/','creator-regression','Existing creator intent lost: '+JSON.stringify(creatorState));
     await creator.close();
+    const ikeda=await ctaContext.newPage();
+    await ikeda.goto(BASE+'/contact/?inquiry=creator&creator=ikeda',{waitUntil:'domcontentloaded',timeout:45000});
+    const ikedaState=await ikeda.locator('#contactForm').evaluate(form=>({
+      selected:form.querySelector('#inquirySpecific')?.checked,
+      requested:form.querySelector('#creatorRequested')?.value,
+      source:form.querySelector('input[name="source_case"]')?.value,
+      note:form.querySelector('#selectedCreatorNote strong')?.textContent
+    }));
+    if(!ikedaState.selected||ikedaState.source!=='creator_ikeda'||ikedaState.requested!=='池田真子 (이케다 마코)'||ikedaState.note!==ikedaState.requested)
+      fail('/contact/','ikeda-inquiry','Ikeda intent lost: '+JSON.stringify(ikedaState));
+    await ikeda.close();
+    for(const width of [320,390,768,1024,1440]){
+      const ctx=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
+      await ctx.route(/^https:\/\/formspree\.io\//,r=>r.abort());
+      await ctx.route(/https:\/\/(www\.)?googletagmanager\.com\//,r=>r.abort());
+      await ctx.route(/https:\/\/(www\.)?google-analytics\.com\//,r=>r.abort());
+      const pg=await ctx.newPage();
+      try{
+        await pg.goto(BASE+'/contact/?service=package-youtube-instagram-plus',{waitUntil:'domcontentloaded',timeout:45000});
+        const layout=await pg.locator('#contactForm').evaluate(form=>({doc:document.documentElement.scrollWidth,mainHeight:document.querySelector('main').scrollHeight,steps:form.querySelectorAll('.luen-contact-step').length,service:form.querySelector('#serviceRequested').value,overflow:[...form.querySelectorAll('.field')].filter(e=>e.scrollWidth>e.clientWidth+2).length,small:[...form.querySelectorAll('.field input,.field select,.form-submit')].filter(e=>e.getBoundingClientRect().height<43.5).length}));
+        if(layout.doc>width+2||layout.steps!==3||layout.service!=='YOUTUBE × INSTAGRAM PLUS'||layout.overflow||layout.small)fail('/contact/','layout-'+width,JSON.stringify(layout));
+        const secondary=await pg.locator('.luen-page-hero .btn-secondary').evaluate(e=>({color:getComputedStyle(e).color,height:e.getBoundingClientRect().height}));
+        if(secondary.color!=='rgb(71, 54, 42)'||secondary.height<43.5)fail('/contact/','secondary-contrast',JSON.stringify(secondary));
+        console.log('LUEN_CONTACT_JOURNEY '+JSON.stringify({width,...layout,secondary}));
+        if([390,1440].includes(width)){await pg.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await pg.screenshot({path:path.join(dest,'contact-journey-'+width+'.jpg'),fullPage:true,type:'jpeg',quality:80,animations:'disabled'});}
+      }finally{await ctx.close();}
+    }
   }catch(e){fail('/contact/','service-cta-exception',String(e.message).slice(0,400));}
   await ctaContext.close();
 }finally{

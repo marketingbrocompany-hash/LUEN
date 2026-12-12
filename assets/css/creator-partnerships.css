@@ -598,6 +598,36 @@ html body #selected-content #work .portfolio-meta b{
   html body #selected-content #work .portfolio-meta b{
     font-size:10.5px!important;
   }
+  /* Reels cards are only 160-198px wide: side by side, the category and
+     "Instagram Reels" each wrapped to two lines. Stack them instead. */
+  html body #selected-content #work .portfolio-card.portrait .portfolio-meta{
+    flex-direction:column!important;align-items:flex-start!important;gap:2px!important;
+  }
+  html body #selected-content #work .portfolio-card.portrait .portfolio-meta b{
+    margin-top:0!important;
+  }
+}
+/* WebKit sizes each rail set from the cards' image widths instead of their
+   flex-basis, so the set ran wider than its cards (empty space after the
+   last card) and changed width as lazy images loaded, restarting the loop.
+   An explicit width equal to the existing flex-basis (luen-v3.css) keeps the
+   set exactly as wide as its cards in every engine. */
+html body #selected-content #work .portfolio-card{width:clamp(340px,31vw,470px)!important}
+html body #selected-content #work .portfolio-card.portrait{width:clamp(190px,15.5vw,240px)!important}
+@media(max-width:900px){
+  html body #selected-content #work .portfolio-card{width:min(72vw,420px)!important}
+  html body #selected-content #work .portfolio-card.portrait{width:min(40vw,230px)!important}
+}
+@media(max-width:767px){
+  html body #selected-content #work .portfolio-card{width:min(82vw,330px)!important}
+  html body #selected-content #work .portfolio-card.portrait{width:min(50vw,198px)!important}
+}
+/* Moving rails follow a horizontal finger drag (site.js / site-core.js);
+   vertical page scrolling over the rail stays with the browser. */
+@media(prefers-reduced-motion:no-preference){
+  html body #selected-content #work .portfolio-viewport{
+    touch-action:pan-y;
+  }
 }
 /* Users requesting reduced motion must still reach thumbnails beyond the
    initially visible cards — allow touch/trackpad horizontal scrolling. */
@@ -627,3 +657,90 @@ html body #selected-content #work .portfolio-meta b{
     min-height:44px;font-size:12px;
   }
 }
+
+/* Partner roster: shared editorial cards, independently extensible. */
+html body #partner-creators .luen-creator-roster{display:grid;grid-template-columns:minmax(0,1fr);max-width:1080px;margin:0 auto;gap:0}
+html body #partner-creators .luen-creator-roster>.luen-creator-feature--editorial{width:100%;max-width:none;margin:0;box-sizing:border-box}
+html body #partner-creators .luen-creator-roster>.luen-creator-feature--editorial+.luen-creator-feature--editorial{border-top:0}
+@media(min-width:1050px){
+ html body #partner-creators .luen-creator-roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+ html body #partner-creators .luen-creator-roster>.luen-creator-feature--editorial{grid-template-columns:clamp(138px,14vw,176px) minmax(0,1fr);column-gap:20px;align-items:center}
+ html body #partner-creators .luen-creator-roster>.luen-creator-feature--editorial+.luen-creator-feature--editorial{border-top:1px solid #D9CEC1}
+ html body #partner-creators .luen-creator-roster .luen-creator-feature--editorial h3{font-size:clamp(21px,2vw,29px)}
+ html body #partner-creators .luen-creator-roster .luen-creator-data{gap:8px 13px}
+ html body #partner-creators .luen-creator-roster .luen-creator-feature-actions{gap:5px 14px}
+}
+/* Fill the same 4:5 portrait frame without letterboxing. Preserve the supplied original. */
+html body #partner-creators .luen-creator-feature--editorial[aria-labelledby="ikeda-name"] .luen-creator-feature-media{background:#E5D7C8}
+html body #partner-creators .luen-creator-feature--editorial[aria-labelledby="ikeda-name"] .luen-creator-feature-media img.luen-creator-portrait{object-fit:cover;object-position:50% 45%;transform:none}
+html body #partner-creators .luen-creator-feature--editorial[aria-labelledby="ikeda-name"] .luen-creator-feature-media:hover img.luen-creator-portrait{transform:none}
+/* Ikeda's supplied 1280px square original is displayed at its native ratio.
+   Keep the feature compact instead of forcing Masubuchi's 3:4 portrait crop. */
+html body.luen-profile-ikeda .luen-profile-hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(28px,5vw,64px);max-width:1120px}
+html body.luen-profile-ikeda .luen-profile-media:has(img.luen-creator-portrait){width:min(100%,440px);max-width:100%;height:auto;aspect-ratio:1/1;justify-self:center;align-self:center}
+html body.luen-profile-ikeda .luen-profile-media img.luen-creator-portrait{display:block;position:static;width:100%;height:auto;max-width:100%;aspect-ratio:1/1;object-fit:contain;object-position:center}
+@media(max-width:767px){
+ html body.luen-profile-ikeda .luen-profile-hero-grid{grid-template-columns:minmax(0,1fr)}
+ html body.luen-profile-ikeda .luen-profile-media:has(img.luen-creator-portrait){width:min(100%,360px)}
+}
+html body .luen-profile-ikeda #edita-feature,html body .luen-profile-ikeda #creator-channels{scroll-margin-top:clamp(90px,10vw,120px)}
+html body .luen-profile-ikeda .luen-profile-data{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .luen-profile-ikeda .luen-profile-data>div:last-child{grid-column:auto}
+html body.luen-profile-ikeda #edita-feature .luen-profile-columns{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+html body.luen-profile-ikeda .luen-profile-case-media{display:block;position:relative;width:100%;max-width:560px;height:auto;min-height:0;aspect-ratio:16/9;border-radius:18px;overflow:hidden;align-self:start;justify-self:center;background:#E5D7C8}
+html body.luen-profile-ikeda .luen-profile-case-media img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;aspect-ratio:16/9;object-fit:contain;object-position:center}
+html body.luen-profile-ikeda .luen-ikeda-evidence{display:grid;gap:7px;border-top:1px solid #D8CFC3;margin-top:22px;padding-top:15px}
+html body.luen-profile-ikeda .luen-ikeda-evidence>span{font:700 10px/1.5 "Inter",sans-serif;letter-spacing:.09em;color:#806F63}
+html body.luen-profile-ikeda .luen-ikeda-evidence>a{display:block;width:fit-content;max-width:100%;font-size:12px;line-height:1.6;color:#68594D;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+html body.luen-profile-ikeda .luen-ikeda-evidence>a:hover{color:#A74722}
+@media(max-width:767px){
+ html body.luen-profile-ikeda #edita-feature .luen-profile-columns{grid-template-columns:minmax(0,1fr);gap:24px}
+ html body.luen-profile-ikeda .luen-profile-case-media{border-radius:14px}
+}
+html body.luen-profile-ikeda .luen-profile-case-media:focus-visible{outline:2px solid #A74722;outline-offset:4px}
+
+/* Shared creator editorial: career proof and audience relationship. */
+html body .luen-creator-story{margin-top:clamp(24px,4vw,42px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,60px);align-items:start}
+html body .luen-creator-story h3{font-size:clamp(18px,2vw,25px);line-height:1.45;letter-spacing:-.035em;margin:0 0 12px;word-break:keep-all}
+html body .luen-creator-story p{font-size:15px;line-height:1.85;word-break:keep-all;margin:0 0 13px;color:#68594D}
+html body .luen-creator-career{list-style:none;margin:0;padding:0}
+html body .luen-creator-career li{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr);gap:12px;padding:13px 0;border-top:1px solid #D8CFC3;align-items:baseline}
+html body .luen-creator-career li>span{font:700 11px/1.6 "Inter",sans-serif;color:#A74722}
+html body .luen-creator-career li a{color:#4D4038;font-size:14px;line-height:1.65;word-break:keep-all;text-decoration:underline;text-underline-offset:3px}
+html body .luen-creator-career a:focus-visible{outline:2px solid #A74722;outline-offset:4px}
+@media(max-width:767px){html body .luen-creator-story{grid-template-columns:minmax(0,1fr);gap:23px}html body .luen-creator-story p{font-size:14px}}
+
+/* Use the supplied landscape original with a centered crop; preserve face and dish. */
+html body #partner-creators [aria-labelledby="masubuchi-name"] .luen-creator-feature-media img.luen-creator-portrait{object-fit:cover;object-position:49% center;transform:none}
+html body #partner-creators [aria-labelledby="masubuchi-name"] .luen-creator-feature-media:hover img.luen-creator-portrait{transform:none}
+html body .luen-profile-media img[src*="masubuchi-steamer-profile.webp"]{object-fit:cover;object-position:49% center}
+
+/* Creator campaign media: use local original artwork, matching the Masubuchi
+   editorial text/media layout and keeping the vertical reel compact. */
+html body.luen-profile-ikeda #dalsim-feature{scroll-margin-top:clamp(90px,10vw,120px)}
+html body.luen-profile-ikeda .luen-dalsim-case{grid-template-columns:minmax(0,1fr) minmax(0,.72fr);align-items:center}
+html body.luen-profile-ikeda .luen-dalsim-reference{box-sizing:border-box;width:100%;max-width:300px;justify-self:center;align-self:center;margin:0;min-width:0}
+html body.luen-profile-ikeda .luen-dalsim-media{position:relative;display:block;width:100%;aspect-ratio:9/16;overflow:hidden;border-radius:18px;background:#E5D7C8}
+html body.luen-profile-ikeda .luen-dalsim-media img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+html body.luen-profile-ikeda .luen-dalsim-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(245,243,238,.94);color:#29231F;font-size:17px}
+html body.luen-profile-ikeda .luen-dalsim-reference figcaption{display:grid;gap:7px;padding-top:13px;line-height:1.5}
+html body.luen-profile-ikeda .luen-dalsim-reference figcaption strong{font-size:14px;word-break:keep-all}
+html body.luen-profile-ikeda .luen-dalsim-reference figcaption a{font-size:13px;color:#A74722;text-decoration:underline;text-underline-offset:3px;width:fit-content}
+html body.luen-profile-ikeda .luen-dalsim-note{font-size:12px;line-height:1.7}
+@media(max-width:767px){html body.luen-profile-ikeda .luen-dalsim-case{grid-template-columns:minmax(0,1fr);gap:24px}html body.luen-profile-ikeda .luen-dalsim-reference{max-width:260px;justify-self:center}}
+
+/* Match existing creator video play affordance on EDITA's linked still images. */
+html body .luen-edita-play{z-index:2;pointer-events:none}
+html body a:hover>.luen-edita-play,html body a:focus-visible>.luen-edita-play{background:#F5F3EE;color:#A74722}
+
+/* Gangneung uses shared video-card styling, with a compact additional Shorts link. */
+html body.luen-profile-ikeda #gangneung-feature{scroll-margin-top:clamp(90px,10vw,120px)}
+html body.luen-profile-ikeda .luen-gangneung-videos{display:grid;gap:20px;min-width:0;align-self:start}
+html body.luen-profile-ikeda .luen-gangneung-videos .luen-food-video-thumb{display:block;position:relative;aspect-ratio:16/9;overflow:hidden}
+html body.luen-profile-ikeda .luen-gangneung-videos .luen-food-video-thumb img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+html body.luen-profile-ikeda .luen-gangneung-text-link{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #DDD2C5;border-radius:16px;color:#29231F;text-decoration:none;min-width:0}
+html body.luen-profile-ikeda .luen-gangneung-text-link>span:last-child{display:grid;gap:6px;min-width:0}
+html body.luen-profile-ikeda .luen-gangneung-text-link small{font:700 10px/1.5 "Inter",sans-serif;color:#806F63}
+html body.luen-profile-ikeda .luen-gangneung-text-link strong{font-size:15px;word-break:keep-all}
+html body.luen-profile-ikeda .luen-gangneung-text-link>span:last-child>span{font-size:13px;color:#A74722}
+html body.luen-profile-ikeda .luen-gangneung-video-mark{flex:0 0 46px;height:46px;display:grid;place-items:center;border-radius:50%;background:#F0E8DD;color:#B4532E;font-size:16px}

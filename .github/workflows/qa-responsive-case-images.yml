@@ -11,10 +11,12 @@ permissions:
   contents: read
 jobs:
   mobile-visual-and-resource:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -37,3 +39,10 @@ jobs:
         env:
           LUEN_QA_URL: http://127.0.0.1:4173
         run: node scripts/qa-case-image-responsive.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: luen-responsive-case-image-review
+          path: qa-screenshots/responsive-case-images/
+          retention-days: 14
+          if-no-files-found: warn
