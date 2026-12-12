@@ -8,13 +8,13 @@ import path from 'node:path';
 const BASE=(process.env.LUEN_QA_URL || 'https://luen-preview.pages.dev').replace(/\/$/,'');
 const routes=[
   '/', '/about/', '/services/',
-  '/services/japan-marketing/', '/services/japan-creator-marketing/',
-  '/services/japan-inbound/', '/services/youtube-creator-marketing/',
+  '/services/youtube-creator-marketing/',
   '/services/instagram-influencer-marketing/',
   '/cases/', '/cases/herahera-seoul-fnb/', '/cases/ikeda-edita/',
   '/cases/yuki-clinic/',
-  '/insights/', '/insights/how-to-choose-japan-marketing-agency/',
+  '/insights/', '/insights/creator-content-in-store-experience/', '/insights/how-to-choose-japan-marketing-agency/',
   '/insights/japan-inbound-creator-marketing/',
+  '/insights/japan-market-entry-preparation/',
   '/insights/japan-influencer-marketing-cost/',
   '/insights/japan-youtuber-matching-guide/',
   '/insights/youtube-creator-marketing-metrics/',
@@ -36,7 +36,9 @@ if(uncovered.length||unindexed.length)throw new Error(
 const configs=[
   {name:'desktop',width:1440,height:900},
   {name:'mobile',width:390,height:844},
-  {name:'mobile-narrow',width:320,height:690}
+  {name:'mobile-narrow',width:320,height:690},
+  {name:'tablet-services',width:768,height:1024,servicesOnly:true},
+  {name:'laptop-services',width:1024,height:768,servicesOnly:true}
 ];
 const failures=[],warnings=[],pages=[],screenshots=path.resolve('qa-screenshots','launch-pages');
 fs.mkdirSync(screenshots,{recursive:true});
@@ -87,7 +89,7 @@ try{
     const page=await ctx.newPage();
     page.setDefaultTimeout(8000);
     page.setDefaultNavigationTimeout(30000);
-    for(const route of routes){
+    for(const route of (v.servicesOnly?['/services/','/about/']:routes)){
       const jsErrors=[],httpErrors=[];
       const onError=e=>jsErrors.push(String(e?.message||e).slice(0,220));
       const onResponse=r=>{
@@ -102,6 +104,14 @@ try{
         const response=await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:30000});
         await page.locator('main#top').waitFor({state:'attached',timeout:13000});
         await page.waitForTimeout(230);
+        const analytics=await page.evaluate(()=>({
+          enabled:location.origin==='https://luenkorea.com',
+          localQueue:typeof window.gtag==='function'&&Array.isArray(window.dataLayer),
+          configs:(window.dataLayer||[]).filter(x=>x?.[0]==='config'&&x?.[1]==='G-QXBK6XEK7G').length,
+          loaders:document.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]').length
+        }));
+        if(!analytics.localQueue||analytics.configs!==(analytics.enabled?1:0)||analytics.loaders!==(analytics.enabled?1:0))
+          fail(route,v.name,'GA4 origin isolation failed: '+JSON.stringify(analytics));
         const info=await page.evaluate(()=>{
           const main=document.querySelector('main#top');
           const pageWidth=document.documentElement.clientWidth;
@@ -152,7 +162,7 @@ try{
             internalLinks:[...new Set(links.filter(h=>h && h.startsWith('/') && !h.startsWith('//')))]
           };
         });
-        if(['/services/','/services/japan-marketing/','/services/japan-creator-marketing/'].includes(route)){
+        if(route==='/services/'){
           const secondary=await page.locator('.luen-page-hero .luen-page-actions .btn-secondary, .luen-page-section:not(.luen-page-section--ink) .luen-page-actions .btn-secondary').evaluateAll(els=>els.map(e=>{
             const style=getComputedStyle(e);
             const lum=c=>{const v=c.match(/[0-9.]+/g)?.slice(0,3).map(Number);if(!v||v.length!==3)return NaN;return v.map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);};
@@ -223,6 +233,43 @@ try{
           const dotted=await page.locator('main h1,main h2,main h3,main h4').evaluateAll(els=>els.map(e=>e.textContent.trim()).filter(t=>t.endsWith('.')));
           if(dotted.length)fail(route,v.name,'Heading ends in period: '+dotted.join(' | '));
         }
+        if(route==='/about/'){
+          const media=page.locator('.about-editorial-photo img');
+          const decoded=[];
+          for(let i=0;i<await media.count();i++)decoded.push(await readLazyImage(page,media.nth(i)));
+          const about=await page.evaluate(()=>{
+            const main=document.querySelector('.luen-about-editorial'),letter=main?.querySelector('.about-letter-body');
+            const paragraphs=[...letter.querySelectorAll(':scope > p')];
+            const logoStyles=root=>{
+              const w=getComputedStyle(root.querySelector('.logo-word')),s=getComputedStyle(root.querySelector('.logo-signal'));
+              const size=parseFloat(w.fontSize);
+              return {font:w.fontFamily,weight:w.fontWeight,color:w.color,spacing:parseFloat(w.letterSpacing)/size,dotColor:s.backgroundColor,dotWidth:parseFloat(s.width)/size,dotHeight:parseFloat(s.height)/size,dotRadius:s.borderRadius,dotShadow:s.boxShadow};
+            };
+            const navLogo=logoStyles(document.querySelector('#nav .logo')),aboutLogo=logoStyles(main.querySelector('.about-brand-logo'));
+            const logoMatch=['font','weight','color','dotColor','dotRadius','dotShadow'].every(k=>navLogo[k]===aboutLogo[k])&&['spacing','dotWidth','dotHeight'].every(k=>Math.abs(navLogo[k]-aboutLogo[k])<.025)&&main.querySelector('.about-brand-logo .logo-word').textContent==='LUEN';
+            const brandLine=main.querySelector('.about-brand-line'),brandLogo=brandLine.querySelector('.about-brand-logo'),brandWord=brandLogo.querySelector('.logo-word'),brandDot=brandLogo.querySelector('.logo-signal');
+            const lineRect=brandLine.getBoundingClientRect(),wordRect=brandWord.getBoundingClientRect(),dotRect=brandDot.getBoundingClientRect(),wordStyle=getComputedStyle(brandWord),logoSize=parseFloat(wordStyle.fontSize),tracking=parseFloat(wordStyle.letterSpacing);
+            // The word's text box includes trailing tracking; estimate its optical center without that extra blank space.
+            const opticalCenter=wordRect.left+(wordRect.width-tracking)/2,lineCenter=lineRect.left+lineRect.width/2;
+            const logoGeometry={fontSize:logoSize,gap:parseFloat(getComputedStyle(brandLogo).columnGap),edgeGap:dotRect.left-wordRect.right,centerOffset:opticalCenter-lineCenter,labelWidthDiff:Math.abs(brandLine.firstElementChild.getBoundingClientRect().width-brandLine.lastElementChild.getBoundingClientRect().width),minRuleGap:Math.min(brandLogo.getBoundingClientRect().left-brandLogo.previousElementSibling.getBoundingClientRect().right,brandLogo.nextElementSibling.getBoundingClientRect().left-brandLogo.getBoundingClientRect().right),fits:brandLogo.getBoundingClientRect().left>=lineRect.left&&brandLogo.getBoundingClientRect().right<=lineRect.right};
+            const logoBalanced=Math.abs(logoGeometry.gap/logoSize-.25)<.025&&logoGeometry.edgeGap/logoSize>=.10&&logoGeometry.edgeGap/logoSize<=.20&&Math.abs(logoGeometry.centerOffset/logoSize)<=.15&&logoGeometry.labelWidthDiff<=1&&logoGeometry.minRuleGap>=4&&logoGeometry.fits;
+            const links=[...main.querySelectorAll('a')].map(e=>e.getAttribute('href'));
+            const pageLinks=[...document.querySelectorAll('a')].map(e=>e.getAttribute('href'));
+            const handoff=main.querySelector('.about-relationship-closing'),kicker=main.querySelector('.about-letter-header .about-editorial-kicker'),moments=main.querySelector('#our-relationships'),letterSection=main.querySelector('#our-perspective'),relationshipKicker=moments.querySelector('.about-editorial-kicker'),previous=handoff.previousElementSibling;
+            const styleKeys=['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','color'];
+            const kickerMatch=styleKeys.every(k=>getComputedStyle(relationshipKicker)[k]===getComputedStyle(kicker)[k]);
+            const transition={sameBackground:getComputedStyle(moments).backgroundColor===getComputedStyle(letterSection).backgroundColor,aligned:Math.abs(handoff.getBoundingClientRect().left-previous.getBoundingClientRect().left)<=2,paragraphGap:Math.round(handoff.getBoundingClientRect().top-previous.getBoundingClientRect().bottom),contiguous:previous.tagName==='P'&&previous.textContent.trim().endsWith('일본 방문객들의 모습도 확인할 수 있었습니다. 콘텐츠가 사람의 실제 경험과 만나는 순간입니다.')&&handoff.parentElement.classList.contains('about-relationship-copy')&&handoff===handoff.parentElement.lastElementChild,gap:Math.round(kicker.getBoundingClientRect().top-moments.getBoundingClientRect().bottom),handoff:handoff.textContent.trim(),kickerMatch,kickerSize:getComputedStyle(kicker).fontSize,relationshipKickerSize:getComputedStyle(relationshipKicker).fontSize,navBeforeLetter:moments.querySelectorAll('[role="navigation"],nav,.about-editorial-related,a').length,letterFollows:moments.nextElementSibling===letterSection};
+            const nodes=[...main.querySelectorAll('section,h1,h2,p,figure,.about-letter-body,.about-editorial-link,.about-approach-list')];
+            return {logoMatch,logoBalanced,logoGeometry,navLogo,aboutLogo,sections:main.querySelectorAll(':scope > section').length,letterLast:main.lastElementChild?.id==='our-perspective',identityBefore:!!main.querySelector('#our-identity')&&!!(main.querySelector('#our-identity').compareDocumentPosition(main.querySelector('#our-perspective'))&Node.DOCUMENT_POSITION_FOLLOWING),letterLayout:getComputedStyle(main.querySelector('.about-letter-layout')).display,letterLinks:letter.querySelectorAll('a,button').length,floatHidden:getComputedStyle(document.querySelector('#floatCta')).display==='none',paragraphs:paragraphs.map(p=>p.textContent.trim()),signature:letter.querySelector('.about-letter-signature').innerText.replace(/\s+/g,' '),legacyAnchor:!!main.querySelector('#how-we-work'),links,pageLinks,transition,oldCards:main.querySelectorAll('.about-platform,.about-operating-grid,.about-principle,.about-bridge').length,overflow:nodes.filter(e=>e.scrollWidth>e.clientWidth+2).length,minLetterFont:Math.min(...paragraphs.map(e=>parseFloat(getComputedStyle(e).fontSize))),introHeight:Math.round(main.querySelector('.about-editorial-hero').getBoundingClientRect().height),beforeLetter:Math.round(main.querySelector('#our-perspective').getBoundingClientRect().top-main.getBoundingClientRect().top),intersection:!!main.querySelector('.about-intersection-svg title'),intersectionCircles:main.querySelectorAll('.about-intersection-svg circle').length,criteria:main.querySelectorAll('.about-approach-list>div').length,relationship:!!main.querySelector('#our-relationships'),promoThumbnails:main.querySelectorAll('img[src*="thumbnail"],img[src*="edita-14-pocket-original"]').length,height:Math.round(main.getBoundingClientRect().height),images:main.querySelectorAll('.about-editorial-photo img').length};
+          });
+          const expected=["한국의 음식과 뷰티, 패션이 일본 소비자의 일상에 스며든 지도 어느덧 오랜 시간이 흘렀습니다.","한국이라는 이름만으로도 설렘과 호기심을 불러일으키던 시장은 이제 수많은 한국 브랜드가 소비자의 선택을 기다리는 시장이 되었습니다.","기회가 넓어진 만큼, 선택받는 일은 더욱 어려워졌습니다.","좋은 제품을 만드는 것과 그 제품의 가치를 알아봐 줄 사람을 만나는 것. 브랜드를 만들어가는 분들에게는 어느 하나 쉽지 않은 일이라는 것을 알고 있습니다.","수많은 콘텐츠를 발행하고, 많은 사람에게 브랜드를 알렸음에도 기대했던 반응으로 이어지지 않을 때가 있습니다. 높은 조회수라는 성과 앞에서도 브랜드의 다음 방향을 고민해야 하는 순간이 찾아옵니다.","우리는 그 고민에서 마케팅이 시작된다고 생각합니다.","소비자는 하나의 콘텐츠만으로 브랜드를 판단하지 않습니다. 관심이 생기면 다시 찾아보고, 다른 사람의 경험을 살펴보며, 그 제품이 자신의 일상에 어떤 의미가 있을지를 생각합니다.","같은 제품이라도 그것을 필요로 하는 이유와 마음이 움직이는 순간은 문화와 생활 방식에 따라 다르기 때문입니다.","그래서 LUEN은 브랜드를 알리기 전에 먼저 브랜드를 이해하고자 합니다.","어떤 고민에서 시작되었는지, 오랜 시간 어떤 가치를 지켜왔는지, 그리고 그 가치가 일본 소비자의 삶과 어디에서 맞닿을 수 있는지를 생각합니다.","크리에이터를 바라보는 우리의 시선도 같습니다.","얼마나 많은 사람이 그를 알고 있는가보다, 사람들이 왜 그를 좋아하고 그의 이야기에 귀를 기울이는지를 중요하게 생각합니다.","브랜드가 오랜 시간 쌓아온 가치와 크리에이터가 오랜 시간 쌓아온 신뢰.","그 두 가지가 소비자의 마음과 자연스럽게 만나는 지점에서, 비로소 다른 브랜드로는 대신할 수 없는 선택의 이유가 만들어진다고 믿습니다.","처음 일본 시장에 도전하는 브랜드의 설렘과 불안도, 이미 시장에 자리 잡은 브랜드가 다음 성장을 고민하는 마음도 함께 이해하고 싶습니다.","그리고 지금까지 LUEN을 믿고 함께해 주신 브랜드들에게, 함께한 시간이 쌓일수록 더 깊이 브랜드를 이해하고 더 나은 방향을 제안할 수 있는 파트너로 남고 싶습니다.","콘텐츠의 수명이 다한 뒤에도 브랜드에 대한 좋은 기억은 남을 수 있도록.","하나의 콘텐츠를 만드는 것을 넘어, 오랜 시간 사랑받는 브랜드를 함께 만들어가는 것.","그것이 LUEN이 마케팅을 대하는 마음입니다."];
+          if(!about.logoMatch||!about.logoBalanced||about.sections!==5||!about.letterLast||!about.identityBefore||about.letterLayout!=='block'||about.letterLinks!==0||!about.floatHidden||JSON.stringify(about.paragraphs)!==JSON.stringify(expected)||about.signature!=='LUEN 대표 이호규'||!about.legacyAnchor||about.oldCards||about.overflow||about.minLetterFont<15||about.images!==1||!about.intersection||about.intersectionCircles!==3||about.criteria!==3||!about.relationship||about.promoThumbnails!==0||about.links.includes('#our-perspective')||!about.transition.sameBackground||!about.transition.aligned||!about.transition.contiguous||!about.transition.kickerMatch||about.transition.paragraphGap<0||about.transition.paragraphGap>20||about.transition.gap<0||about.transition.gap>95||about.transition.handoff!=="우리는 지금까지 함께해 온 브랜드와 크리에이터, 그리고 앞으로 만나게 될 사람들과 더 많은 가능성을 만들어가고자 합니다."||about.transition.navBeforeLetter!==0||!about.transition.letterFollows||decoded.some(x=>!x.decoded||x.fit!=='contain')||about.links.includes('/cases/')||!['/services/#how-we-work','/services/#media-partnership','/services/'].every(h=>about.links.includes(h))||!['/contact/','/insights/','/cases/'].every(h=>about.pageLinks.includes(h)))fail(route,v.name,'About editorial identity: '+JSON.stringify({...about,paragraphs:about.paragraphs.length,decoded}));
+          console.log('LUEN_ABOUT_EDITORIAL '+JSON.stringify({viewport:v.name,...about,paragraphs:about.paragraphs.length,decoded:decoded.filter(x=>x.decoded).length}));
+          if(['desktop','mobile'].includes(v.name)){
+            await page.locator('.about-brand-line').screenshot({path:path.join(screenshots,'about-logo-'+v.name+'.jpg'),type:'jpeg',quality:95,animations:'disabled'});
+            for(const [sel,name] of [['.about-editorial-hero','hero'],['.about-editorial-identity','identity'],['.about-editorial-belief','belief'],['.about-editorial-moments','moments'],['.about-editorial-letter','letter']])await page.locator(sel).screenshot({path:path.join(screenshots,'about-'+name+'-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          }
+        }
         if(route==='/services/'){
           const showcase=await page.evaluate(()=>{
             const ids=['marketing-objectives','core-services','additional-platforms','media-partnership','selected-works','marketing-packages','how-we-work'];
@@ -270,7 +317,16 @@ try{
           await media.screenshot({path:path.join(screenshots,'services-media-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           await page.evaluate(()=>window.scrollTo(0,0));
           const journey=await page.evaluate(()=>({height:document.querySelector('main').scrollHeight,sections:[...document.querySelectorAll('main>section')].map(e=>({id:e.id||e.getAttribute('aria-labelledby'),height:Math.round(e.getBoundingClientRect().height)})),caseResults:document.querySelectorAll('.luen-case-result').length,process:document.querySelectorAll('.luen-showcase-process li').length,duplicateImages:(()=>{const src=[...document.querySelectorAll('.luen-core-media img,.luen-showcase-case img')].map(e=>e.getAttribute('src'));return src.length-new Set(src).size;})()}));
-          if(journey.sections.length!==6||journey.caseResults!==3||journey.process!==4||journey.duplicateImages)fail(route,v.name,'Six-section sales journey: '+JSON.stringify(journey));
+          if(journey.sections.length!==6||journey.caseResults!==3||journey.process!==6||journey.duplicateImages)fail(route,v.name,'Six-section sales journey: '+JSON.stringify(journey));
+          const strategy=await page.evaluate(()=>{
+            const process=[...document.querySelectorAll('.luen-showcase-process li')];
+            const cards=[...document.querySelectorAll('.luen-core-card')];
+            const pkg=document.querySelector('.luen-core-package-link');
+            return {textChars:['#core-services','#how-we-work'].map(sel=>document.querySelector(sel).innerText.replace(/\s+/g,'').length),platforms:document.querySelectorAll('.luen-showcase-platform-names li').length,process:process.length,processCols:new Set(process.map(e=>Math.round(e.getBoundingClientRect().left))).size,overflow:[...process,...cards,...document.querySelectorAll('.luen-showcase-platform-names li,.luen-core-package')].filter(e=>e.scrollWidth>e.clientWidth+2).length,imageFirst:cards.every(c=>c.querySelector('figure').getBoundingClientRect().bottom<=c.querySelector('h3').getBoundingClientRect().top+1),captionClear:cards.every(c=>{const img=c.querySelector('figure img').getBoundingClientRect(),cap=c.querySelector('figcaption').getBoundingClientRect();return cap.top>=img.bottom-1&&cap.height>0&&getComputedStyle(c.querySelector('figure img')).objectFit==='contain';}),packageHref:pkg?.getAttribute('href'),packageTap:pkg?.getBoundingClientRect().height};
+          });
+          if(strategy.platforms!==4||strategy.process!==6||strategy.processCols!==(v.width>820?3:v.width>340?2:1)||strategy.overflow||!strategy.imageFirst||!strategy.captionClear||strategy.packageHref!=='#marketing-packages'||strategy.packageTap<43.5)fail(route,v.name,'Compact services layout: '+JSON.stringify(strategy));
+          await page.locator('#how-we-work').screenshot({path:path.join(screenshots,'services-process-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+          console.log('LUEN_SERVICES_STRATEGY '+JSON.stringify({viewport:v.name,...strategy}));
           console.log('LUEN_SERVICES_JOURNEY '+JSON.stringify({viewport:v.name,...journey}));
           if(['desktop','mobile'].includes(v.name)){
             await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
@@ -504,6 +560,24 @@ try{
         fs.writeFileSync(path.join(screenshots,'progress.json'),JSON.stringify({pages,failures,warnings,lastRoute:route,viewport:v.name},null,2));
       }
     }
+    for(const [legacy,anchor] of [['/services/japan-marketing/','marketing-objectives'],['/services/japan-creator-marketing/','core-services']]){
+      try{
+        await page.goto(BASE+legacy+'?utm_source=qa',{waitUntil:'domcontentloaded',timeout:30000});
+        await page.waitForURL(url=>url.pathname==='/services/'&&url.hash==='#'+anchor,{timeout:13000});
+        await page.locator('#'+anchor).waitFor({state:'visible',timeout:13000});
+        console.log('LUEN_LEGACY_SERVICE_PASS '+JSON.stringify({viewport:v.name,from:legacy,to:'/services/#'+anchor}));
+      }catch(e){fail(legacy,v.name,'Legacy service redirect failed: '+String(e.message).slice(0,250));}
+    }
+    try{
+      const legacy='/services/japan-inbound/', target='/insights/japan-inbound-creator-marketing/';
+      await page.goto(BASE+legacy+'?utm_source=qa',{waitUntil:'domcontentloaded',timeout:30000});
+      await page.waitForURL(url=>url.pathname===target,{timeout:13000});
+      await page.locator('#article-title').waitFor({state:'visible',timeout:13000});
+      for(const href of ['/services/#media-partnership','/insights/creator-content-in-store-experience/','/cases/herahera-seoul-fnb/','/cases/yuki-clinic/','/contact/']){
+        if(!await page.locator('main a[href="'+href+'"]').count())fail(legacy,v.name,'Consolidated inbound guide missing '+href);
+      }
+      console.log('LUEN_LEGACY_SERVICE_PASS '+JSON.stringify({viewport:v.name,from:legacy,to:target}));
+    }catch(e){fail('/services/japan-inbound/',v.name,'Legacy inbound redirect failed: '+String(e.message).slice(0,250));}
     // Retired bibigo case is no longer a content page; old bookmarks must still work.
     try {
       const legacy='/cases/masubuchi-bibigo/', canonical='/creators/masubuchi-sachiyo/';

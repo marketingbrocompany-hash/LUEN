@@ -17,6 +17,7 @@ for(const device of ['mobile','desktop'])for(let i=1;i<=(device==='mobile'?3:2);
     const prefix=path.join(dir,device+'-'+i+'-'+site);
     const args=[ports[site],'--quiet','--only-categories=performance',
       '--output=json','--output-path='+prefix,
+      '--blocked-url-patterns','*googletagmanager.com/*','*google-analytics.com/*','*formspree.io/*',
       '--chrome-flags=--headless --no-sandbox --disable-dev-shm-usage',
       '--throttling-method=simulate',device==='desktop'?'--preset=desktop':'--form-factor=mobile'];
     const options={env:{...process.env,CHROME_PATH:chrome},timeout:150000,encoding:'utf8',maxBuffer:6*1024*1024};
@@ -41,7 +42,7 @@ for(const device of ['mobile','desktop'])for(let i=1;i<=(device==='mobile'?3:2);
       warnings:(data.runWarnings||[]).length};
     runs.push(sample);
     // Record evidence for optimization, not an automatic removal list.
-    const auditKeys=['largest-contentful-paint-element','lcp-breakdown','lcp-discovery-insight','lcp-phases-insight','render-blocking-resources','render-blocking-insight','unused-css-rules','mainthread-work-breakdown','bootup-time','network-requests'];
+    const auditKeys=['largest-contentful-paint-element','lcp-breakdown-insight','lcp-breakdown','lcp-discovery-insight','lcp-phases-insight','render-blocking-resources','render-blocking-insight','unused-css-rules','mainthread-work-breakdown','bootup-time','network-requests'];
     const evidence={device,i,site,audits:{}};
     for(const key of auditKeys){
       const audit=a[key];
@@ -70,13 +71,13 @@ for(const device of ['mobile','desktop']){
   summary.push(row);
 }
 const report={route,baseSha:process.env.LUEN_BASE_SHA,candidateSha:process.env.LUEN_CANDIDATE_SHA,
-  note:'Same GitHub runner, local HTTP, simulated Lighthouse throttling. Not real-user INP.',summary,runs,errors};
+  note:'Same GitHub runner, local HTTP, simulated Lighthouse throttling. Not real-user INP.',stagedCss:process.env.LUEN_LH_STAGED_CSS==='1',summary,runs,errors};
 fs.writeFileSync(path.join(dir,'summary.json'),JSON.stringify(report,null,2));
 fs.writeFileSync(path.join(dir,'diagnostics.json'),JSON.stringify({route,baseSha:report.baseSha,candidateSha:report.candidateSha,note:'Lighthouse audit details; unused CSS is an initial-load estimate and does not establish safe deletion.',samples:diagnostics},null,2));
 for(const d of diagnostics.filter(x=>x.device==='mobile')){
   const css=d.audits['unused-css-rules']?.details?.items||[];
   const top=css.map(x=>({url:x.url,wastedBytes:x.wastedBytes,totalBytes:x.totalBytes})).sort((a,b)=>(b.wastedBytes||0)-(a.wastedBytes||0)).slice(0,5);
-  console.log('LUEN_LH_DIAGNOSTIC '+JSON.stringify({device:d.device,i:d.i,site:d.site,unusedCss:top,mainThreadMs:d.audits['mainthread-work-breakdown']?.numericValue??null,lcpDetails:d.audits['lcp-phases-insight']?.details??d.audits['lcp-breakdown']?.details??null}));
+  console.log('LUEN_LH_DIAGNOSTIC '+JSON.stringify({device:d.device,i:d.i,site:d.site,unusedCss:top,mainThreadMs:d.audits['mainthread-work-breakdown']?.numericValue??null,lcpDetails:d.audits['lcp-breakdown-insight']?.details??d.audits['lcp-phases-insight']?.details??d.audits['lcp-breakdown']?.details??null}));
 }
 console.log('LUEN_LIGHTHOUSE_COMPARISON '+JSON.stringify(summary));
 if(process.env.GITHUB_STEP_SUMMARY){

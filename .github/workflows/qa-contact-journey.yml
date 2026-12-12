@@ -5,8 +5,11 @@ on:
     paths:
       - 'index.html'
       - 'contact/**'
+      - 'services/instagram-influencer-marketing/**'
       - 'privacy.html'
       - 'assets/css/contact-journey.css'
+      - 'assets/js/site.js'
+      - 'assets/js/site-core.js'
       - 'scripts/qa-contact-flow.mjs'
       - '.github/workflows/qa-contact-journey.yml'
 permissions:

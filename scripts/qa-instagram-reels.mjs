@@ -62,16 +62,17 @@ try{
        errors.push(label+': package tiers differ from current LUEN website '+JSON.stringify(tiers));
 
      if(await page.locator('.instagram-plan-card a[href="/services/#marketing-packages"]').count()!==1)errors.push(label+': separate package link missing');
-     if(info.requiredIds.some(x=>!x)||info.compare!==1||info.cases!==2||info.formatDetails!==3||info.measurement!==3||info.cardOverflow||info.faq<3||info.inquiry!=='/contact/?service=instagram-reels')
+     if(info.requiredIds.some(x=>!x)||info.compare!==1||info.cases!==2||info.formatDetails!==3||info.measurement!==3||info.cardOverflow||info.faq<3||info.inquiry!=='/contact/?service=instagram')
        errors.push(label+': key navigation, FAQ or sections missing');
      if(info.documentWidth>width+2)errors.push(label+': horizontal page overflow '+info.documentWidth+' > '+width);
      if(info.offscreen.length)errors.push(label+': offscreen content '+info.offscreen.join(','));
      // Check legibility using actual browser-computed colors, not just layout.
+     if(await page.locator('.luen-page-section--ink a[href="/project-guide/"]').count()!==1)errors.push(label+': shared project guide link missing');
      const visual=await page.evaluate(()=>{
        const bgEl=document.querySelector('.luen-page-section--ink');
        const secondary=document.querySelector('.instagram-reels-hero .btn-secondary');
-       const inkHeading=document.querySelector('.instagram-process-compact h3');
-       const inkBody=document.querySelector('.instagram-process-compact p');
+       const inkHeading=document.querySelector('#ig-process-title');
+       const inkBody=document.querySelector('.luen-page-section--ink .luen-page-head > p');
        const media=document.querySelector('.instagram-plan-card');
        const baseBg=getComputedStyle(document.body).backgroundColor;
        const darkBg=getComputedStyle(bgEl).backgroundColor;
