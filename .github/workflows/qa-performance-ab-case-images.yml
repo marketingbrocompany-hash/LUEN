@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m http.server 4173 --directory lh-baseline --bind 127.0.0.1 >/tmp/luen-lh-final-release-base.log 2>&1 &
+          python3 -m http.server 4173 --directory _baseline --bind 127.0.0.1 >/tmp/luen-lh-final-release-base.log 2>&1 &
           python3 -m http.server 4174 --directory . --bind 127.0.0.1 >/tmp/luen-lh-final-release-candidate.log 2>&1 &
           for i in {1..25}; do
             if curl -fsSo /tmp/luen-lh-base.html http://127.0.0.1:4173/ && curl -fsSo /tmp/luen-lh-candidate.html http://127.0.0.1:4174/; then break; fi
@@ -47,6 +47,8 @@ jobs:
           done
           test -s /tmp/luen-lh-base.html
           test -s /tmp/luen-lh-candidate.html
+          cmp _baseline/index.html /tmp/luen-lh-base.html
+          cmp index.html /tmp/luen-lh-candidate.html
       - name: Compare 3x mobile and 2x desktop Lighthouse samples
         env:
           LUEN_LH_ROUTE: ${{ matrix.route }}
