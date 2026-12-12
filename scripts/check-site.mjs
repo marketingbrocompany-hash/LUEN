@@ -22,6 +22,20 @@ const htmlFiles=allFiles.filter(name=>name.endsWith('.html'));
 const jsFiles=allFiles.filter(name=>name.endsWith('.js'));
 const cssFiles=allFiles.filter(name=>name.endsWith('.css'));
 
+// Retired stylesheet family: do not reintroduce files or references in live
+// documents, CSS imports, scripts or workflow/build configuration.
+const retiredStyles=["creator-metrics-align.css","hero-positioning.css","site-overrides-base.css","site-overrides-current.css","site-overrides-foundation.css","site-overrides-polish.css","site-overrides-pre-rounding.css","site-overrides.css"];
+const stylesheetConsumers=allFiles.filter(p=>p!=='scripts/check-site.mjs'&&!p.startsWith('docs/')&&/\.(?:html?|css|js|mjs|cjs|json|xml|yml|yaml|py|sh|webmanifest)$/i.test(p));
+for(const name of retiredStyles){
+  if(known.has('assets/css/'+name))errors.push('Retired stylesheet restored: '+name);
+}
+for(const p of stylesheetConsumers){
+  const contents=fs.readFileSync(path.join(root,p),'utf8');
+  for(const name of retiredStyles)if(contents.includes(name))errors.push(p+': reference to retired stylesheet '+name);
+}
+console.log('LUEN_RETIRED_CSS_QA '+JSON.stringify({retired:retiredStyles.length,consumers:stylesheetConsumers.length}));
+
+
 function resolveLink(raw,from) {
   const href=raw.split(/[?#]/)[0];
   if(!href || /^(https?:|\/\/|mailto:|tel:|data:|javascript:)/i.test(href))return null;
@@ -85,6 +99,57 @@ const cases=fs.readFileSync(path.join(root,'cases/herahera-seoul-fnb/index.html'
 const core=fs.readFileSync(path.join(root,'assets/js/site-core.js'),'utf8');
 const design=fs.readFileSync(path.join(root,'assets/css/luen-v3.css'),'utf8');
 const services=fs.readFileSync(path.join(root,'services/index.html'),'utf8');
+// Retired generic service content must not re-enter navigation, index inventory or RSS.
+const retiredServices=[['/services/japan-marketing/','/services/#marketing-objectives'],['/services/japan-creator-marketing/','/services/#core-services'],['/services/japan-inbound/','/insights/japan-inbound-creator-marketing/']];
+const activeSitemap=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
+for(const [old,target] of retiredServices){
+ const file=old.slice(1)+'index.html', html=fs.readFileSync(path.join(root,file),'utf8');
+ if(!html.includes('http-equiv="refresh" content="0; url='+target+'"')||!html.includes('rel="canonical" href="https://luenkorea.com'+target.split('#')[0]+'"')||!html.includes('href="'+target+'"')||html.includes('<main')||html.includes('application/ld+json'))errors.push('Retired service content or redirect mismatch: '+old);
+ if(activeSitemap.includes('<loc>https://luenkorea.com'+old+'</loc>'))errors.push('Retired route in sitemap: '+old);
+ const [targetRoute,anchor]=target.split('#');const targetFile=targetRoute.slice(1)+'index.html';if(!known.has(targetFile))errors.push('Retired service target missing: '+target);else if(anchor&&!fs.readFileSync(path.join(root,targetFile),'utf8').includes('id="'+anchor+'"'))errors.push('Retired service anchor missing: '+target);
+ for(const p of htmlFiles.filter(p=>p!==file)){
+  const body=fs.readFileSync(path.join(root,p),'utf8');
+  if(body.includes('href="'+old+'"')||body.includes('href="https://luenkorea.com'+old+'"')||body.includes('"url": "https://luenkorea.com'+old+'"'))errors.push(p+': stale service route '+old);
+ }
+ if(fs.readFileSync(path.join(root,'insights/rss.xml'),'utf8').includes('href="https://luenkorea.com'+old+'"'))errors.push('RSS stale service link '+old);
+}
+console.log('LUEN_RETIRED_SERVICE_QA '+JSON.stringify({routes:retiredServices.length,activeServicePages:3}));
+// Guard the three canonical commercial routes against accidental de-indexing during consolidation.
+const commercialRoutes=['/services/','/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/'];
+const commercialTitles=new Set();
+const commercialHome=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const commercialHub=fs.readFileSync(path.join(root,'services/index.html'),'utf8');
+for(const route of commercialRoutes){
+ const html=fs.readFileSync(path.join(root,route.slice(1),'index.html'),'utf8');
+ const absolute='https://luenkorea.com'+route;
+ const canon=[...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(m=>m[1]);
+ const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
+ const robots=html.match(/<meta name="robots" content="([^"]+)"/)?.[1]||'';
+ if(canon.length!==1||canon[0]!==absolute||!robots.split(',').includes('index')||!robots.split(',').includes('follow')||/noindex|nofollow/i.test(robots)||/http-equiv="refresh"/i.test(html)||!html.includes('<main')||!activeSitemap.includes('<loc>'+absolute+'</loc>'))errors.push('Commercial indexability contract broken: '+route);
+ if(!title||commercialTitles.has(title)||!html.includes('property="og:title" content="'+title+'"')||!html.includes('name="twitter:title" content="'+title+'"')||!html.includes('property="og:url" content="'+absolute+'"'))errors.push('Commercial metadata identity mismatch: '+route);
+ commercialTitles.add(title);
+ if(!commercialHome.includes('href="'+route+'"')||(route!='/services/'&&!commercialHub.includes('href="'+route+'"')))errors.push('Missing crawlable commercial link: '+route);
+}
+if(!commercialHub.includes('>일본 유튜버 협업 <span')||!commercialHub.includes('>일본 인스타그램 협업 <span'))errors.push('Missing descriptive service link labels');
+console.log('LUEN_COMMERCIAL_INDEXABILITY_QA '+JSON.stringify({routes:commercialRoutes.length,uniqueTitles:commercialTitles.size}));
+
+if(!fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8').includes('프로젝트 범위에 포함되는 경우 조율합니다.')||!['/services/#marketing-objectives','/services/#media-partnership','/insights/creator-content-in-store-experience/','/cases/herahera-seoul-fnb/','/cases/yuki-clinic/','/contact/'].every(link=>fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8').includes('href="'+link+'"')))errors.push('Consolidated inbound guide lost service scope, evidence or inquiry paths');
+
+
+
+// Platform detail pages retain real offer/case content, while project process and
+// package detail live in their authoritative pages. Verify visible FAQ vs schema.
+for(const p of ['services/youtube-creator-marketing/index.html','services/instagram-influencer-marketing/index.html']){
+  const html=fs.readFileSync(path.join(root,p),'utf8');
+  const main=html.slice(html.indexOf('<main'),html.indexOf('</main>'));
+  const normalize=s=>s.replace(/<[^>]*>/g,'').replaceAll('&amp;','&').trim();
+  const faqs=[...main.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(m=>[normalize(m[1]),normalize(m[2])]);
+  const schema=[...html.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).filter(x=>x['@type']==='FAQPage');
+  if(schema.length!==1||faqs.length<3||JSON.stringify(faqs)!==JSON.stringify(schema[0].mainEntity.map(x=>[x.name,x.acceptedAnswer.text])))errors.push(p+': FAQ text/schema mismatch');
+  if(!main.includes('href="/project-guide/"')||main.includes('yt-process-compact')||main.includes('instagram-process-compact')||!main.includes('href="/services/#marketing-packages">서비스 패키지</a>'))errors.push(p+': shared guide/package link missing or duplicated process');
+}
+console.log('LUEN_PLATFORM_DETAIL_QA '+JSON.stringify({pages:2,faqSchema:'visible exact match',sharedProjectGuide:true}));
+
 const motionCss=fs.readFileSync(path.join(root,'assets/css/luen-motion.css'),'utf8');
 const motionJs=fs.readFileSync(path.join(root,'assets/js/luen-motion.js'),'utf8');
 const finish=fs.readFileSync(path.join(root,'assets/css/luen-finish.css'),'utf8');
@@ -209,9 +274,7 @@ const checks=[
       return content.includes(isHomepage
         ? 'luen-v3.css?v=20261103-hero-rhythm'
         : 'luen-v3.css?v=20261017-8')
-        &&(isHomepage
-          ? content.includes('site-core.js?v=20261205-partner-cta-visibility')
-          : /site-core\.js\?v=\d{8}-\d+/.test(content));
+        &&content.includes('site-core.js?v=20261212-1');
     })],
   ['LUEN wordmark has accessible dark contrast on ivory navigation and footer',
     design.includes('html body #nav .logo .logo-word,')
@@ -306,19 +369,23 @@ const checks=[
           contact.includes("'"+key+"':{label:"));})()],
   ['TikTok deep-link target',home.includes('id="tiktok-series"')&&services.includes('href="#additional-platforms"')],
   ['Compact Services retains localized strategy, original case assets, offer paths and six delivery stages',(()=>{const core=services.slice(services.indexOf('id="core-services"'),services.indexOf('id="media-partnership"'));const process=services.slice(services.indexOf('id="how-we-work"'),services.indexOf('</main>'));return ['일본 소비자의 선택','luen-core-package','250만 원부터 · 부가세 별도','/assets/images/video/luen-content-poster.webp','/assets/images/cases/korea-food-marketing-case-04.webp','Branded','PPL','Reels','Feed','TikTok','Threads','Ameba Blog','/contact/','href="#marketing-packages"'].every(x=>core.includes(x))&&['브랜드 분석','현지화 기획','크리에이터 매칭','콘텐츠 디렉팅','콘텐츠 검수','성과 분석','광고 표기','후속 제안','데이터 접근 범위'].every(x=>process.includes(x))&&(process.match(/<li>/g)||[]).length===6&&!/luen-core-(approach|description|purpose)/.test(core);})()],
-  ['Services hub separates core offers, packages, platforms and objectives',(()=>{const ids=['marketing-objectives','core-services','additional-platforms','media-partnership','selected-works','marketing-packages','how-we-work'];const positions=ids.map(id=>services.indexOf('id="'+id+'"'));return positions.every((x,i)=>x>=0&&(i===0||x>positions[i-1]))&&(services.match(/class="luen-core-card"/g)||[]).length===2&&(services.match(/class="luen-objective-card"/g)||[]).length===2&&(services.match(/class="luen-showcase-case"/g)||[]).length===3&&['/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/','/services/japan-marketing/','/services/japan-creator-marketing/','/services/japan-inbound/','href="#additional-platforms"','Branded','PPL','Feed','Reels'].every(x=>services.includes(x));})()],
+  ['Services hub separates core offers, packages, platforms and objectives',(()=>{const ids=['marketing-objectives','core-services','additional-platforms','media-partnership','selected-works','marketing-packages','how-we-work'];const positions=ids.map(id=>services.indexOf('id="'+id+'"'));return positions.every((x,i)=>x>=0&&(i===0||x>positions[i-1]))&&(services.match(/class="luen-core-card"/g)||[]).length===2&&(services.match(/class="luen-objective-card"/g)||[]).length===2&&(services.match(/class="luen-showcase-case"/g)||[]).length===3&&['/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/','/insights/japan-market-entry-preparation/','/project-guide/','/insights/japan-inbound-creator-marketing/','href="#additional-platforms"','Branded','PPL','Feed','Reels'].every(x=>services.includes(x));})()],
   ['three moving brand/YouTube/Instagram strips',(home.match(/\bdata-loop-strip\s*=/g)||[]).length===3],
   ['Confirmed four package prices and terms are present',(()=>{const section=services.split('id="marketing-packages"')[1]?.split('</section>')[0]||'';return ['INSTAGRAM BASIC','250만 원','Instagram Reels 5명','INSTAGRAM STANDARD','400만 원','Instagram Reels 10명','YOUTUBE × INSTAGRAM BASIC','450만 원','YouTube 롱폼 2명 + Instagram Reels 5명','YOUTUBE × INSTAGRAM PLUS','600만 원','YouTube 롱폼 3명 + Instagram Reels 7명','1만~5만 명','부가세 별도','2차 활용은 담당자 문의'].every(x=>section.includes(x));})()],
-  ['Guidebook offer is separate from packages and supported by both inquiry forms',(()=>{const c=fs.readFileSync(path.join(root,'contact/index.html'),'utf8');return services.includes('id="media-partnership"')&&services.includes('/contact/?service=travel-guidebook')&&services.includes('기존 정액 패키지에는 포함되지 않습니다')&&c.includes("'travel-guidebook':{label:")&&c.includes('service_travel_guidebook')&&[home,c].every(x=>x.includes('<option value="일본 현지 여행 가이드북">일본 현지 여행 가이드북</option>'))&&['services/japan-inbound/index.html','about/index.html'].every(p=>fs.readFileSync(path.join(root,p),'utf8').includes('/services/#media-partnership'));})()],
+  ['Guidebook offer is separate from packages and supported by both inquiry forms',(()=>{const c=fs.readFileSync(path.join(root,'contact/index.html'),'utf8');return services.includes('id="media-partnership"')&&services.includes('/contact/?service=travel-guidebook')&&services.includes('기존 정액 패키지에는 포함되지 않습니다')&&c.includes("'travel-guidebook':{label:")&&c.includes('service_travel_guidebook')&&[home,c].every(x=>x.includes('<option value="일본 현지 여행 가이드북">일본 현지 여행 가이드북</option>'))&&['insights/japan-inbound-creator-marketing/index.html','about/index.html'].every(p=>fs.readFileSync(path.join(root,p),'utf8').includes('/services/#media-partnership'));})()],
   ['Travel media gallery has three sample assets, explicit reference disclosure and local script',services.includes('data-guidebook-gallery')&&(services.match(/data-guidebook-src=/g)||[]).length===3&&services.includes('LUEN의 기존 게재 실적을 의미하지 않습니다')&&services.includes('/assets/js/guidebook-gallery.js')&&[1,2,3].every(n=>fs.existsSync(path.join(root,'assets/images/guidebook/editorial-0'+n+'.webp')))],
   ['Contact journey supports optional service and goal without changing required fields',(()=>{const c=fs.readFileSync(path.join(root,'contact/index.html'),'utf8');return ['name="service_requested"','name="marketing_goal"','name="market" required','name="privacy_consent" required','name="overseas_transfer_consent" required','/assets/css/contact-journey.css','data-platform="YouTube"','YOUTUBE × INSTAGRAM PLUS'].every(x=>c.includes(x))&&(c.match(/class="luen-contact-step(?: |")/g)||[]).length===3;})()],
   ['Four package inquiry routes retain exact whitelisted identifiers',(()=>{const contact=fs.readFileSync(path.join(root,'contact/index.html'),'utf8');return ["package-instagram-basic","package-instagram-standard","package-youtube-instagram-basic","package-youtube-instagram-plus"].every(k=>services.includes('/contact/?service='+k)&&contact.includes("'"+k+"':{label:"));})()],
-  ['Japan pillar pages and cost guide link to actual catalog', ['services/japan-marketing/index.html','services/japan-creator-marketing/index.html','insights/japan-influencer-marketing-cost/index.html'].every(p=>fs.readFileSync(path.join(root,p),'utf8').includes('/services/#marketing-packages'))],
+  ['Market entry, creator matching and cost guides link to actual catalog', ['insights/japan-market-entry-preparation/index.html','insights/japan-youtuber-matching-guide/index.html','insights/japan-influencer-marketing-cost/index.html'].every(p=>fs.readFileSync(path.join(root,p),'utf8').includes('/services/#marketing-packages'))],
   ['Japan cost guide states exact four official package prices', ['250만 원','400만 원','450만 원','600만 원','부가세 별도','1만~5만 명','2차 활용은 담당자 문의'].every(x=>fs.readFileSync(path.join(root,'insights/japan-influencer-marketing-cost/index.html'),'utf8').includes(x))],
-  ['Inbound case cards and cost guide link directly to existing decision pages', (()=>{const inbound=fs.readFileSync(path.join(root,'services/japan-inbound/index.html'),'utf8');const cost=fs.readFileSync(path.join(root,'insights/japan-influencer-marketing-cost/index.html'),'utf8');return ['/cases/herahera-seoul-fnb/','/cases/yuki-clinic/'].every(url=>inbound.includes('href="'+url+'"')&&fs.existsSync(path.join(root,url.slice(1),'index.html')))&&['/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/','/services/#marketing-packages'].every(url=>cost.includes('href="'+url+'"'));})()],
+  ['Budget example matches current packages and inquiry links',(()=>{const h=fs.readFileSync(path.join(root,'insights/japan-influencer-marketing-cost/index.html'),'utf8');const b=h.split('id="budget-example"')[1]?.split('</section>')[0]||'';const ag=fs.readFileSync(path.join(root,'insights/how-to-choose-japan-marketing-agency/index.html'),'utf8');return ['400만 원','450만 원','100만 원','50만 원','공급가 기준 예산 500만 원','부가세를 포함한 총액','/contact/?service=package-instagram-standard','/contact/?service=package-youtube-instagram-basic','/insights/how-to-choose-japan-marketing-agency/#rfp'].every(x=>b.includes(x))&&ag.includes('/insights/japan-influencer-marketing-cost/#budget-example')&&services.includes('Instagram Reels 10명')&&services.includes('YouTube 롱폼 2명 + Instagram Reels 5명');})()],
+  ['Cost guide FAQ matches visible content',(()=>{const h=fs.readFileSync(path.join(root,'insights/japan-influencer-marketing-cost/index.html'),'utf8');const faq=[...h.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).find(x=>x['@type']==='FAQPage');const visible=[...h.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(m=>[m[1],m[2]]);return faq?.mainEntity.length===3&&JSON.stringify(visible)===JSON.stringify(faq.mainEntity.map(x=>[x.name,x.acceptedAnswer.text]));})()],
+  ['Inbound case cards and cost guide link directly to existing decision pages', (()=>{const inbound=fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8');const cost=fs.readFileSync(path.join(root,'insights/japan-influencer-marketing-cost/index.html'),'utf8');return ['/cases/herahera-seoul-fnb/','/cases/yuki-clinic/'].every(url=>inbound.includes('href="'+url+'"')&&fs.existsSync(path.join(root,url.slice(1),'index.html')))&&['/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/','/services/#marketing-packages'].every(url=>cost.includes('href="'+url+'"'));})()],
   ['Japan market entry guide is linked and covers readiness, stage strategy, evidence and inquiry',(()=>{const route='/insights/japan-market-entry-preparation/';const article=fs.readFileSync(path.join(root,route.slice(1),'index.html'),'utf8');const hub=fs.readFileSync(path.join(root,'insights/index.html'),'utf8');return ['id="readiness"','id="stage"','id="portfolio"','id="checklist"','/services/#marketing-packages','/contact/','2024년','26.1조 엔'].every(x=>article.includes(x))&&hub.includes('href="'+route+'"')&&fs.readFileSync(path.join(root,'sitemap.xml'),'utf8').includes('https://luenkorea.com'+route);})()],
   ['Buyer decision guides include concrete tools and existing case links', (()=>{const yt=fs.readFileSync(path.join(root,'insights/japan-youtuber-matching-guide/index.html'),'utf8');const ag=fs.readFileSync(path.join(root,'insights/how-to-choose-japan-marketing-agency/index.html'),'utf8');return ['id="case-comparison"','id="request-sheet"','/cases/herahera-seoul-fnb/','가정 예시','/services/#marketing-packages'].every(s=>yt.includes(s))&&['id="rfp"','600만 원','부가세 별도','/services/#marketing-packages'].every(s=>ag.includes(s));})()],
-  ['All six service pages retain nonblocking fonts, fallback and ordered deferred scripts', ["services/index.html","services/japan-marketing/index.html","services/japan-creator-marketing/index.html","services/youtube-creator-marketing/index.html","services/instagram-influencer-marketing/index.html","services/japan-inbound/index.html"].every(p=>{const h=fs.readFileSync(path.join(root,p),'utf8');return (h.match(/data-luen-font="nonblocking"/g)||[]).length===2&&(h.match(/<noscript><link[^>]+rel="stylesheet"\/>/g)||[]).length>=2&&h.includes('pretendardvariable-dynamic-subset.min.css')&&/<script defer src="\/assets\/js\/site\.js[^"]+"><\/script>\s*<script defer src="\/assets\/js\/site-core\.js/.test(h);})],
+  ['Market entry guide grounds purchase motives in scoped evidence and actionable examples',(()=>{const h=fs.readFileSync(path.join(root,'insights/japan-market-entry-preparation/index.html'),'utf8');const b=h.split('id="purchase-motives"')[1]?.split('</section>')[0]||'';return ['66.4%','59.8%','485명','복수 응답','일본 전체 소비자의 구매율이나 플랫폼별 매출 전환율이 아닙니다','콘텐츠 기획 가설','뷰티','패션','식품'].every(x=>b.includes(x))&&h.includes('https://www.pwc.com/jp/ja/knowledge/thoughtleadership/consumer-insights-survey2026.html')&&h.includes('https://www.pa-c.co.jp/post/news/beauty-insights-journal_3/')&&h.includes('href="#purchase-motives"');})()],
+  ['YouTube matching guide distinguishes format examples from verified case evidence',(()=>{const h=fs.readFileSync(path.join(root,'insights/japan-youtuber-matching-guide/index.html'),'utf8');const block=h.split('id="case-comparison"')[1]?.split('</section>')[0]||'';const schema=[...h.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).find(x=>x['@type']==='FAQPage');const visible=[...h.matchAll(/<details><summary>([\s\S]*?)<\/summary><p>([\s\S]*?)<\/p><\/details>/g)].map(m=>[m[1],m[2]]);return ['브랜디드 콘텐츠','PPL 콘텐츠','위 구성은 기획 예시','97만','49만','영상별 계약 형식, 광고 구간 길이, 비용, 구매·방문 전환은 확인되지 않았습니다','/services/youtube-creator-marketing/#youtube-types'].every(x=>block.includes(x))&&h.includes('/contact/?service=youtube-longform')&&h.includes('/insights/japan-influencer-marketing-cost/#budget-example')&&schema?.mainEntity.length===3&&JSON.stringify(visible)===JSON.stringify(schema.mainEntity.map(x=>[x.name,x.acceptedAnswer.text]));})()],
+  ['All three active service pages retain nonblocking fonts, fallback and ordered deferred scripts', ["services/index.html","services/youtube-creator-marketing/index.html","services/instagram-influencer-marketing/index.html"].every(p=>{const h=fs.readFileSync(path.join(root,p),'utf8');return (h.match(/data-luen-font="nonblocking"/g)||[]).length===2&&(h.match(/<noscript><link[^>]+rel="stylesheet"\/>/g)||[]).length>=2&&h.includes('pretendardvariable-dynamic-subset.min.css')&&/<script defer src="\/assets\/js\/site\.js[^"]+"><\/script>\s*<script defer src="\/assets\/js\/site-core\.js/.test(h);})],
   ['YouTube detail uses consolidated format comparison and attributable case evidence',(()=>{const y=fs.readFileSync(path.join(root,'services/youtube-creator-marketing/index.html'),'utf8');return (y.match(/class="yt-format-details"/g)||[]).length===3&&['97만 · 49만 조회','youtube-measurement','/services/#marketing-packages','/contact/?service=youtube-longform'].every(x=>y.includes(x))&&!y.includes('460K · 30-Day Views');})()],
   ['Deprecated YouTube 8 creator package removed',!/(8인|8명)\s*패키지|크리에이터 8인/.test(fs.readFileSync(path.join(root,'services/youtube-creator-marketing/index.html'),'utf8'))],
   ['deleted More Content heading stays deleted',!home.includes('class="case-selected-work-head-v10"')],
@@ -504,16 +571,20 @@ const checks=[
 ];
 for(const [name,pass] of checks)if(!pass)errors.push('Regression check failed: '+name);
 
-// The original optimized-asset inventory is historical; warn, do not
-// turn this known legacy document into a deployment blocker.
-const manifest=path.join(root,'asset-manifest.json');
-if(fs.existsSync(manifest)){
-  try{
-    const records=JSON.parse(fs.readFileSync(manifest,'utf8'));
-    const stale=records.filter(item=>item.path&&!known.has(item.path));
-    if(stale.length)warnings.push('Legacy asset-manifest.json: '+stale.length+' of '+records.length+' listed paths no longer exist');
-  }catch(error){warnings.push('Legacy asset-manifest.json is not parseable: '+error.message);}
+// The original asset inventory is archival only; never use it as live metadata.
+const retiredRuntime=['offline-activation.js','asset-manifest.json'];
+if(known.has('assets/js/offline-activation.js')||known.has('asset-manifest.json'))errors.push('Retired runtime wrapper or inventory restored');
+for(const p of stylesheetConsumers){
+  const contents=fs.readFileSync(path.join(root,p),'utf8');
+  for(const name of retiredRuntime)if(contents.includes(name))errors.push(p+': reference to retired runtime file '+name);
 }
+try{
+  const records=JSON.parse(fs.readFileSync(path.join(root,'docs/archive/asset-manifest-2026-08.json'),'utf8'));
+  if(!Array.isArray(records)||records.length!==28||records.some(x=>!x.path))errors.push('Historical asset inventory archive is incomplete');
+}catch(error){errors.push('Historical asset inventory archive: '+error.message);}
+const popCore='assets/js/offline-activation-core.js';
+if(!known.has(popCore)||!fs.readFileSync(path.join(root,'assets/js/site.js'),'utf8').includes("offlineScript.src='/assets/js/offline-activation-core.js?v="))errors.push('Existing in-store POP proof loader must be preserved');
+console.log('LUEN_LEGACY_RUNTIME_QA '+JSON.stringify({retiredWrapper:1,archivedInventory:28,consumers:stylesheetConsumers.length,popCorePreserved:known.has(popCore)}));
 
 console.log('LUEN static QA: '+htmlFiles.length+' HTML / '+jsFiles.length+' JS / '+cssFiles.length+' CSS files');
 for(const item of warnings)console.warn('WARNING: '+item);

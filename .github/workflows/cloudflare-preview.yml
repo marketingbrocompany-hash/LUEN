@@ -51,7 +51,7 @@ jobs:
           test -f _site/assets/css/luen-finish.css
           test -f _site/assets/js/site-core.js
           # Intentionally excludes .github/, docs/, scripts/, README.txt,
-          # stale asset-manifest.json and CNAME (the live custom domain).
+          # CNAME (the live custom domain); archival inventory stays under docs/.
           echo "Prepared isolated Cloudflare Pages site payload."
 
       - name: Build AST-equivalent lossless CSS only in staged preview files

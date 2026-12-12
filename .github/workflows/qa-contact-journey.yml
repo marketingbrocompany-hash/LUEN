@@ -11,6 +11,7 @@ on:
       - 'assets/js/site.js'
       - 'assets/js/site-core.js'
       - 'scripts/qa-contact-flow.mjs'
+      - 'scripts/qa-inbound-journey.mjs'
       - '.github/workflows/qa-contact-journey.yml'
 permissions:
   contents: read
@@ -24,6 +25,8 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check-site.mjs
+      - name: Verify optional attribution in isolated unit tests
+        run: node scripts/qa-inbound-journey.mjs
       - run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium

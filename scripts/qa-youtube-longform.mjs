@@ -61,11 +61,12 @@ try{
      if(info.documentWidth>width+2)errors.push(label+': horizontal page overflow '+info.documentWidth+' > '+width);
      if(info.offscreen.length)errors.push(label+': offscreen content '+info.offscreen.join(','));
      // Check legibility using actual browser-computed colors, not just layout.
+     if(await page.locator('.luen-page-section--ink a[href="/project-guide/"]').count()!==1)errors.push(label+': shared project guide link missing');
      const visual=await page.evaluate(()=>{
        const bgEl=document.querySelector('.luen-page-section--ink');
        const secondary=document.querySelector('.yt-longform-hero .btn-secondary');
-       const inkHeading=document.querySelector('.yt-process-compact h3');
-       const inkBody=document.querySelector('.yt-process-compact p');
+       const inkHeading=document.querySelector('#yt-process-title');
+       const inkBody=document.querySelector('.luen-page-section--ink .luen-page-head > p');
        const media=document.querySelector('.yt-selected-work .jcm-creator-card');
        const baseBg=getComputedStyle(document.body).backgroundColor;
        const darkBg=getComputedStyle(bgEl).backgroundColor;
