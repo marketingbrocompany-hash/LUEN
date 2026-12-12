@@ -114,6 +114,25 @@ for(const [old,target] of retiredServices){
  if(fs.readFileSync(path.join(root,'insights/rss.xml'),'utf8').includes('href="https://luenkorea.com'+old+'"'))errors.push('RSS stale service link '+old);
 }
 console.log('LUEN_RETIRED_SERVICE_QA '+JSON.stringify({routes:retiredServices.length,activeServicePages:3}));
+// Guard the three canonical commercial routes against accidental de-indexing during consolidation.
+const commercialRoutes=['/services/','/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/'];
+const commercialTitles=new Set();
+const commercialHome=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const commercialHub=fs.readFileSync(path.join(root,'services/index.html'),'utf8');
+for(const route of commercialRoutes){
+ const html=fs.readFileSync(path.join(root,route.slice(1),'index.html'),'utf8');
+ const absolute='https://luenkorea.com'+route;
+ const canon=[...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(m=>m[1]);
+ const title=html.match(/<title>([^<]+)<\/title>/)?.[1];
+ const robots=html.match(/<meta name="robots" content="([^"]+)"/)?.[1]||'';
+ if(canon.length!==1||canon[0]!==absolute||!robots.split(',').includes('index')||!robots.split(',').includes('follow')||/noindex|nofollow/i.test(robots)||/http-equiv="refresh"/i.test(html)||!html.includes('<main')||!activeSitemap.includes('<loc>'+absolute+'</loc>'))errors.push('Commercial indexability contract broken: '+route);
+ if(!title||commercialTitles.has(title)||!html.includes('property="og:title" content="'+title+'"')||!html.includes('name="twitter:title" content="'+title+'"')||!html.includes('property="og:url" content="'+absolute+'"'))errors.push('Commercial metadata identity mismatch: '+route);
+ commercialTitles.add(title);
+ if(!commercialHome.includes('href="'+route+'"')||(route!='/services/'&&!commercialHub.includes('href="'+route+'"')))errors.push('Missing crawlable commercial link: '+route);
+}
+if(!commercialHub.includes('>일본 유튜버 협업 <span')||!commercialHub.includes('>일본 인스타그램 협업 <span'))errors.push('Missing descriptive service link labels');
+console.log('LUEN_COMMERCIAL_INDEXABILITY_QA '+JSON.stringify({routes:commercialRoutes.length,uniqueTitles:commercialTitles.size}));
+
 if(!fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8').includes('프로젝트 범위에 포함되는 경우 조율합니다.')||!['/services/#marketing-objectives','/services/#media-partnership','/insights/creator-content-in-store-experience/','/cases/herahera-seoul-fnb/','/cases/yuki-clinic/','/contact/'].every(link=>fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8').includes('href="'+link+'"')))errors.push('Consolidated inbound guide lost service scope, evidence or inquiry paths');
 
 
