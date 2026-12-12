@@ -6,21 +6,12 @@ permissions:
   contents: read
 jobs:
   same-runner-lighthouse:
-    if: ${{ github.event.pull_request.head.ref == 'release/services-inquiry-20261210' }}
+    if: ${{ github.event.pull_request.head.ref == 'release/services-inquiry-20261210' || github.event.pull_request.head.ref == 'perf/home-lcp-20261211' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: home
-            route: /
-          - name: services
-            route: /services/
-          - name: youtube
-            route: /services/youtube-creator-marketing/
-          - name: instagram
-            route: /services/instagram-influencer-marketing/
+      matrix: ${{ fromJSON(github.event.pull_request.head.ref == 'perf/home-lcp-20261211' && '{"include":[{"name":"home","route":"/"}]}' || '{"include":[{"name":"home","route":"/"},{"name":"services","route":"/services/"},{"name":"youtube","route":"/services/youtube-creator-marketing/"},{"name":"instagram","route":"/services/instagram-influencer-marketing/"}]}') }}
     steps:
       - name: Checkout exact PR candidate
         uses: actions/checkout@v4
@@ -38,32 +29,69 @@ jobs:
           node-version: '22'
       - name: Install Chrome Lighthouse and check existing benchmark
         run: |
-          npm install --no-save --no-package-lock lighthouse@12 playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npm install --no-save --no-package-lock lighthouse@12 playwright@1.56.1 postcss@8.5.31
+          npx playwright install --with-deps chromium webkit
           node --check scripts/qa-lighthouse-compare.mjs
-      - name: Serve both exact sites locally, never deploy
+      - name: Prepare lossless staged CSS from identical production snapshot
+        if: github.event.pull_request.head.ref == 'perf/home-lcp-20261211'
+        env:
+          EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
         shell: bash
         run: |
           set -euo pipefail
+          test "$(git -C lh-baseline rev-parse HEAD)" = "$EXPECTED_BASE"
+          cmp index.html lh-baseline/index.html
+          mkdir -p _site
+          git -C lh-baseline archive HEAD | tar -x -C _site
+          cmp assets/css/site.css _site/assets/css/site.css
+          cmp assets/css/luen-v3.css _site/assets/css/luen-v3.css
+          node scripts/build-css-staged-lossless.mjs --stage _site
+          git diff --exit-code -- index.html assets/css/site.css assets/css/luen-v3.css
+          test -s qa-screenshots/css-lossless-staging-report.json
+          python3 -m http.server 4273 --directory lh-baseline --bind 127.0.0.1 >/tmp/luen-css-source.log 2>&1 &
+          python3 -m http.server 4274 --directory _site --bind 127.0.0.1 >/tmp/luen-css-stage.log 2>&1 &
+          for p in 4273 4274; do
+            for n in {1..20}; do
+              if curl -fsS -o /dev/null "http://127.0.0.1:$p/"; then break; fi
+              sleep 1
+            done
+            curl -fsS -o /dev/null "http://127.0.0.1:$p/assets/css/site.css"
+            curl -fsS -o /dev/null "http://127.0.0.1:$p/assets/css/luen-v3.css"
+          done
+      - name: Verify staged CSS browser equivalence
+        if: github.event.pull_request.head.ref == 'perf/home-lcp-20261211'
+        run: node scripts/qa-staged-css-browser.mjs
+      - name: Serve both exact sites locally, never deploy
+        shell: bash
+        env:
+          CANDIDATE_DIRECTORY: ${{ github.event.pull_request.head.ref == 'perf/home-lcp-20261211' && '_site' || '.' }}
+        run: |
+          set -euo pipefail
           python3 -m http.server 4173 --directory lh-baseline --bind 127.0.0.1 >/tmp/luen-lh-final-release-base.log 2>&1 &
-          python3 -m http.server 4174 --directory . --bind 127.0.0.1 >/tmp/luen-lh-final-release-candidate.log 2>&1 &
+          python3 -m http.server 4174 --directory "$CANDIDATE_DIRECTORY" --bind 127.0.0.1 >/tmp/luen-lh-final-release-candidate.log 2>&1 &
           for i in {1..25}; do
             if curl -fsSo /tmp/luen-lh-base.html http://127.0.0.1:4173/ && curl -fsSo /tmp/luen-lh-candidate.html http://127.0.0.1:4174/; then break; fi
             sleep 1
           done
           test -s /tmp/luen-lh-base.html
           test -s /tmp/luen-lh-candidate.html
+          cmp lh-baseline/index.html /tmp/luen-lh-base.html
+          cmp "$CANDIDATE_DIRECTORY/index.html" /tmp/luen-lh-candidate.html
       - name: Compare 3x mobile and 2x desktop Lighthouse samples
         env:
           LUEN_LH_ROUTE: ${{ matrix.route }}
           LUEN_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           LUEN_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          LUEN_LH_STAGED_CSS: ${{ github.event.pull_request.head.ref == 'perf/home-lcp-20261211' && '1' || '0' }}
         run: node scripts/qa-lighthouse-compare.mjs
       - name: Retain A/B simulated Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: luen-final-release-ab-${{ matrix.name }}
-          path: qa-screenshots/lighthouse-compare/
+          path: |
+            qa-screenshots/lighthouse-compare/
+            qa-screenshots/css-lossless-staging-report.json
+            qa-screenshots/css-staged-browser-qa.json
           retention-days: 10
           if-no-files-found: warn
