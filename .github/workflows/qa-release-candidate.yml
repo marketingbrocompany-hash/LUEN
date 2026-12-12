@@ -14,13 +14,21 @@ on:
       - 'project-guide/**'
       - 'assets/**'
       - 'scripts/check-site.mjs'
+      - 'scripts/qa-subpages.mjs'
+      - 'scripts/qa-selected-rails-mobile.mjs'
+      - 'scripts/qa-integrated-visual-system.mjs'
+      - 'scripts/qa-contact-flow.mjs'
       - '.github/workflows/qa-release-candidate.yml'
 permissions:
   contents: read
 jobs:
   offline-release-qa:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [home, subpages, design, contact]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,26 +67,43 @@ jobs:
           cat /tmp/luen-release-http.log
           exit 1
       - name: Test iPhone WebKit gallery, layout and reduced motion
+        if: matrix.suite == 'home'
         env:
           LUEN_QA_URL: http://127.0.0.1:4173
         run: node scripts/qa-webkit-mobile.mjs
+      - name: Test mobile long-form/reels rails (loop, stalls, touch drag)
+        if: matrix.suite == 'home'
+        env:
+          LUEN_QA_URL: http://127.0.0.1:4173
+          LUEN_RAIL_LOADS: '3'
+        run: node scripts/qa-selected-rails-mobile.mjs
       - name: Test desktop/mobile motion and floating inquiry CTA
+        if: matrix.suite == 'home'
         env:
           LUEN_QA_URL: http://127.0.0.1:4173
         run: node scripts/qa-home-motion-performance.mjs
       - name: Verify full responsive layout and links
+        if: matrix.suite == 'home'
         env:
           LUEN_QA_URL: http://127.0.0.1:4173
         run: node scripts/qa-live.mjs
       - name: Verify hero video file wiring
+        if: matrix.suite == 'home'
         env:
           LUEN_QA_URL: http://127.0.0.1:4173
         run: node scripts/qa-hero-video.mjs
       - name: Verify all subpages
+        if: matrix.suite == 'subpages'
         env:
           LUEN_QA_URL: http://127.0.0.1:4173
         run: node scripts/qa-subpages.mjs
+      - name: Verify integrated Claude design icons and tablet/mobile breakpoints
+        if: matrix.suite == 'design'
+        env:
+          LUEN_QA_URL: http://127.0.0.1:4173
+        run: node scripts/qa-integrated-visual-system.mjs
       - name: Verify contact form with mocked responses only
+        if: matrix.suite == 'contact'
         env:
           LUEN_QA_URL: http://127.0.0.1:4173
         run: node scripts/qa-contact-flow.mjs
@@ -86,7 +111,16 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: luen-production-release-qa
+          name: luen-production-release-qa-${{ matrix.suite }}
           path: qa-screenshots/
           retention-days: 14
           if-no-files-found: warn
+  release-gate:
+    if: always()
+    needs: [offline-release-qa]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every QA suite to succeed
+        env:
+          QA_RESULT: ${{ needs.offline-release-qa.result }}
+        run: test "$QA_RESULT" = success

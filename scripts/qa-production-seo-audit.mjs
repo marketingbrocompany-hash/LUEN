@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 const base='https://luenkorea.com',errors=[],warnings=[],routes=[];
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fetchPublic=async url=>{
   const u=new URL(url,base);
   if(u.origin!==base)throw Error('External URL refused');
-  return fetch(u,{headers:{'Cache-Control':'no-cache'},redirect:'follow',signal:AbortSignal.timeout(16000)});
+  return fetch(u,{headers:{'Cache-Control':'no-cache'},redirect:'manual',signal:AbortSignal.timeout(16000)});
 };
 const tagValue=(html,key,keyType='name',outType='content')=>{
   const tags=html.match(/<(meta|link)\s+[^>]*>/gi)||[];
@@ -20,7 +21,9 @@ const map=await fetchPublic('/sitemap.xml');
 const xml=await map.text();
 if(map.status!==200)errors.push('sitemap inaccessible');
 const entries=[...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>(?:\s*<lastmod>([^<]+)<\/lastmod>)?/g)].map(m=>({url:m[1],lastmod:m[2]||''}));
-if(entries.length<15)errors.push('sitemap unexpectedly small: '+entries.length);
+const localMap=fs.readFileSync(new URL('../sitemap.xml',import.meta.url),'utf8');
+const expected=[...localMap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+if(JSON.stringify(entries.map(e=>e.url))!==JSON.stringify(expected))errors.push('live sitemap does not match checked-out candidate sitemap');
 const seen=new Set();
 for(const entry of entries){
   if(seen.has(entry.url))errors.push('duplicate sitemap page '+entry.url);
@@ -45,14 +48,14 @@ for(const entry of entries){
     if(!ogImage)warnings.push('missing OG image '+entry.url);
     if(h1count!==1)warnings.push('H1 count '+h1count+' '+entry.url);
     for(const item of jsonLd){try{JSON.parse(item)}catch(e){errors.push('invalid JSON-LD '+entry.url)}}
-    if(entry.lastmod && entry.lastmod>'2026-10-25')warnings.push('future lastmod '+entry.url);
-    if(['/','/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/'].includes(new URL(entry.url).pathname)&&entry.lastmod<'2026-10-25')warnings.push('stale lastmod on newly released page '+entry.url);
+    if(entry.lastmod && (!/^\d{4}-\d{2}-\d{2}$/.test(entry.lastmod)||entry.lastmod>today))warnings.push('invalid or future lastmod '+entry.url);
     routes.push({path:new URL(entry.url).pathname,title,titleLength:title.length,descriptionLength:description.length,h1count,canonical,jsonLdCount:jsonLd.length,ogImage:!!ogImage,lastmod:entry.lastmod});
   }catch(e){errors.push('fetch failed '+entry.url+' '+String(e.message).slice(0,80))}
 }
 const home=await(await fetchPublic('/')).text();
-const gaId=(home.match(/gtag\/js\?id=(G-[A-Z0-9]+)/)||[])[1]||'';
-if(!gaId||!home.includes("gtag('config', '"+gaId+"')"))errors.push('GA4 tag/config missing or inconsistent');
+let gaId='';
+const localHome=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+if(home.trim()!==localHome.trim())errors.push('live homepage does not match checked-out homepage');
 const scripts=[...home.matchAll(/<script\b[^>]*src=["']([^"']+\.js(?:\?[^"']*)?)["']/gi)].map(m=>m[1]);
 const observedEvents=new Set();
 for(const script of scripts){
@@ -60,10 +63,15 @@ for(const script of scripts){
   const res=await fetchPublic(script);
   if(res.status!==200){warnings.push('missing JS '+script);continue;}
   const js=await res.text();
+  if(script.includes('/analytics-init.js')){
+    gaId=(js.match(/gtag\/js\?id=(G-[A-Z0-9]+)/)||[])[1]||'';
+    if(!gaId||!js.includes("window.gtag('config','"+gaId+"')")||!js.includes("window.location.origin!=='https://luenkorea.com'"))errors.push('GA4 tag/config or production-origin guard missing or inconsistent');
+  }
   for(const event of ['generate_lead','cta_click','contact_form_start','contact_form_submit_attempt','contact_form_error']){
     if(js.includes(event))observedEvents.add(event);
   }
 }
+if(!gaId)errors.push('GA4 initializer not found');
 if(!observedEvents.has('generate_lead'))warnings.push('generate_lead not statically found in JS');
 const summary={checkedAt:new Date().toISOString(),origin:base,declaredPages:entries.length,checkedPages:routes.length,
   ga4:{tagId:gaId,sourceEventNames:[...observedEvents],actualEventDeliveryVerified:false},routes,errors,warnings,

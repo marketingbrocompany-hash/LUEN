@@ -78,3 +78,18 @@ Scope: latest stacked feature branch after PR #151. Checked homepage DOM, site.j
 - Ensure long-form and Reels tracks remain continuous, reduced-motion preference stops them, and no card/image changes distort case studies.
 - Test all main CTAs and the inquiry form in a safe non-production way. **Do not submit a real customer inquiry as a QA test**.
 - Vercel previously rejected Preview deployments with the free-plan daily deployment count limit. A GitHub Actions green result does not imply the newest branch was visually deployed.
+
+
+## 2026-12-11 retired stylesheet cleanup candidate
+
+The eight historical stylesheets listed above are removed together in this candidate, including their internal import chain. The prior audit is retained as historical evidence. Default-branch filename search found only historical documentation and imports within this retired set. The active staged CSS builder and preview minifier use explicit lists of other stylesheets. The candidate adds a full-checkout static guard against any literal filename references in remaining HTML, CSS, JS, build scripts and workflow configuration, and against restoring the retired files. Removal: 147902 bytes of repository assets (not a measured page-load improvement). Active HTML, stylesheet content, JavaScript, SEO, contact and CRM wiring are untouched. Offline activation scripts and the historical asset manifest remain pending separate dependency/format review. Restore from the parent commit f01afdb6922b1e82c80bd1514f1d29dd645cabeb if regression checks fail; full browser/release QA is mandatory before merge.
+
+
+## 2026-12-11 legacy runtime/inventory follow-up candidate
+
+Prepared on the CSS cleanup candidate 05b0f3e90bbead6847d90e9faed8896c31f32437, to be reviewed after that PR is merged. Default-branch filename searches found the old wrapper only in historical audit documentation, not active callers; site.js directly loads offline-activation-core.js for the existing in-store POP proof. Retire only the unused wrapper; preserve the core and its active caller. Move the original 28-record asset inventory byte-for-byte to docs/archive/asset-manifest-2026-08.json. Prior findings: 26 missing paths and two size mismatches; do not delete or modify actual images. Update preview comment and README; replace the obsolete inventory warning with archival integrity and retired-name guards, retaining all existing live HTML asset/link and CSS checks. No active runtime HTML, CSS, JS, inquiry, analytics, CRM, SEO or hosting configuration changes. Full static and browser QA required; no deployment in this candidate preparation.
+
+
+## 2026-12-11 inbound service consolidation candidate
+
+The current inbound service duplicates the existing inbound insight's travel journey, creator selection, category distinctions, workflow and measurable action indicators. Preserve the full insight article and all case evidence; route existing inbound service URL to that guide. Replace hub/case related links, add guidebook partnership and real store-experience related links, and retain the project-scope condition for visit scheduling. The article body and metadata, RSS, YouTube/Instagram detail and inquiry flows remain unchanged. The older service source is recoverable from the parent commit b6152d2093eb8d51bc038deaa12e01cd9d9a69c8. Google previously indexed the service URL; re-crawl is required and search rank preservation is not guaranteed. Candidate only; separate PR after #305 validation and merge. Static and five-viewport redirect tests required.

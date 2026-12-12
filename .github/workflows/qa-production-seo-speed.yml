@@ -13,13 +13,17 @@ permissions:
 
 jobs:
   seo-production:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate current audit scripts
+        run: node --check scripts/qa-production-seo-audit.mjs && node --check scripts/lighthouse-preview.mjs
       - name: Audit live production pages, sitemap and GA4 tags (no writes)
         run: node scripts/qa-production-seo-audit.mjs
       - uses: actions/upload-artifact@v4
@@ -31,10 +35,12 @@ jobs:
           if-no-files-found: warn
 
   lighthouse-production:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -49,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: luen-production-lighthouse-20261025
+          name: luen-production-lighthouse
           path: lighthouse-results/
           retention-days: 14
           if-no-files-found: warn

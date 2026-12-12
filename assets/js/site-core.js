@@ -21,14 +21,15 @@
   });
 
   // LUEN V10.8 — GA4 funnel tracking. No form field values or personal data are sent.
-  document.querySelectorAll('a.btn[href^="#"], a.nav-contact[href^="#"], a.case-inquiry-btn[href^="#"], a.faq-cta[href^="#"], a.float-cta[href^="#"]').forEach(link=>{
+  document.querySelectorAll('a.btn[href^="#"], a.nav-contact[href^="#"], a.case-inquiry-btn[href^="#"], a.faq-cta[href^="#"], a.float-cta[href^="#"], a[href="/contact"], a[href^="/contact/"], a[href^="/contact?"]').forEach(link=>{
     link.addEventListener('click',()=>{
       const href=link.getAttribute('href');
       if(!href||href==='#') return;
       const label=(link.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);
       track('cta_click',{
         cta_label:label,
-        target_section:href,
+        // Do not forward query strings or creator/service parameters to analytics.
+        target_section: /^\/contact(?:\/|\?|$)/.test(href)?'/contact/':href,
         page_path:window.location.pathname
       });
     });
@@ -36,8 +37,14 @@
 
   const nav=document.getElementById('nav');
   const floatCta=document.getElementById('floatCta');
+  const heroCta=document.querySelector('main#top>.hero .hero-cta');
   const contactSection=document.getElementById('contact');
   const gallerySection=document.getElementById('selected-content');
+  const partnerSection=document.getElementById('partner-creators');
+  const servicesSection=document.querySelector('#services.luen-services-editorial');
+  const faqCta=document.querySelector('#faq .faq-cta');
+  const packageSection=document.getElementById('marketing-packages');
+  const showcaseSections=[...document.querySelectorAll('body.luen-services-showcase [data-showcase-cta-exclude]')];
   const scrollProgress=document.getElementById('scrollProgress');
   let contactVisible=false;
   let ticking=false;
@@ -45,12 +52,38 @@
   function syncFloatCta(){
     if(!floatCta)return;
     const pastHero=window.scrollY>window.innerHeight*.72;
+    // Never show the fixed project CTA while the hero's own CTA is visible.
+    // Keep the existing threshold and gallery/services/FAQ exclusions intact.
+    const heroCtaRect=heroCta?.getBoundingClientRect();
+    const heroCtaVisible=Boolean(heroCtaRect&&heroCtaRect.width
+      &&heroCtaRect.top<window.innerHeight&&heroCtaRect.bottom>0);
     // Avoid obscuring the YouTube/Reels thumbnails on narrow screens.
     // Restore the existing orange CTA immediately after the gallery.
     const rect=gallerySection?.getBoundingClientRect();
     const galleryVisible=window.matchMedia('(max-width: 700px)').matches
       &&rect&&rect.top<window.innerHeight-60&&rect.bottom>60;
-    floatCta.classList.toggle('show',pastHero&&!contactVisible&&!galleryVisible);
+    // The partner roster already has direct creator-specific inquiry links.
+    // On narrow screens the fixed general inquiry CTA must not cover them.
+    const partnerRect=partnerSection?.getBoundingClientRect();
+    const partnerVisible=Boolean(window.matchMedia('(max-width: 700px)').matches
+      &&partnerRect&&partnerRect.top<window.innerHeight&&partnerRect.bottom>0);
+    // The SERVICES editorial row now has one prominent project CTA. Keep
+    // the global floating button out of this section to avoid duplicate CTAs.
+    const serviceRect=servicesSection?.getBoundingClientRect();
+    const servicesVisible=Boolean(serviceRect
+      &&serviceRect.top<window.innerHeight-60&&serviceRect.bottom>60);
+    // FAQ ends with its own project CTA; the floating copy sat on top of it.
+    const faqCtaRect=faqCta?.getBoundingClientRect();
+    const faqCtaVisible=Boolean(faqCtaRect&&faqCtaRect.width
+      &&faqCtaRect.top<window.innerHeight&&faqCtaRect.bottom>0);
+    // Preserve package-specific inquiry links without the floating CTA overlay.
+    const packageRect=packageSection?.getBoundingClientRect();
+    const packagesVisible=Boolean(packageRect&&packageRect.top<window.innerHeight&&packageRect.bottom>0);
+    const showcaseVisible=showcaseSections.some(section=>{
+      const r=section.getBoundingClientRect();
+      return r.top<window.innerHeight&&r.bottom>0;
+    });
+    floatCta.classList.toggle('show',pastHero&&!heroCtaVisible&&!contactVisible&&!galleryVisible&&!partnerVisible&&!servicesVisible&&!faqCtaVisible&&!packagesVisible&&!showcaseVisible);
   }
 
   if(contactSection&&'IntersectionObserver' in window){
@@ -197,10 +230,53 @@
     });
   },{rootMargin:'180px 0px',threshold:0}):null;
 
+  /* Touch drag on the homepage long-form/reels rails: the rail pauses under
+     the finger, follows horizontal drags and resumes where it was left. The
+     paused state belongs to the rail, so it survives a resize rebuild.
+     Vertical page scrolling stays native (touch-action:pan-y in CSS). */
+  const draggedLoops=new Set();
+  const wrapLoopOffset=(offset,width)=>((offset%width)+width)%width;
+  function enableLoopDrag(viewport){
+    if(viewport.dataset.loopDrag||!('PointerEvent' in window))return;
+    viewport.dataset.loopDrag='true';
+    let drag=null,resumeTimer=0;
+    viewport.addEventListener('pointerdown',event=>{
+      const controller=loopControllers.get(viewport);
+      if(event.pointerType==='mouse'||!controller?.baseWidth||reducedMotion.matches)return;
+      clearTimeout(resumeTimer);
+      draggedLoops.add(viewport);
+      drag={id:event.pointerId,x:event.clientX,offset:controller.offset,moved:false};
+    });
+    viewport.addEventListener('pointermove',event=>{
+      const controller=loopControllers.get(viewport);
+      if(drag?.id!==event.pointerId||!controller?.baseWidth||reducedMotion.matches)return;
+      const dx=event.clientX-drag.x;
+      if(Math.abs(dx)>3)drag.moved=true;
+      controller.offset=wrapLoopOffset(drag.offset-dx,controller.baseWidth);
+      controller.track.style.transform=`translate3d(${-controller.offset}px,0,0)`;
+    });
+    const release=event=>{
+      if(drag?.id!==event.pointerId)return;
+      resumeTimer=setTimeout(()=>{
+        draggedLoops.delete(viewport);
+        const controller=loopControllers.get(viewport);
+        if(controller)controller.last=performance.now();
+      },drag.moved?1200:0);
+      drag=null;
+    };
+    viewport.addEventListener('pointerup',release);
+    viewport.addEventListener('pointercancel',release);
+    // Never leave the rail paused when the gesture ends without a pointerup
+    // (capture lost, app switch or a system gesture taking focus).
+    viewport.addEventListener('lostpointercapture',release);
+    window.addEventListener('blur',()=>{if(drag)release({pointerId:drag.id});});
+  }
+
   function setupLoopStrip(viewport){
     const track=viewport.querySelector('.loop-track');
     const source=viewport.querySelector('.loop-set:not(.loop-clone)');
     if(!track||!source)return;
+    const previous=loopControllers.get(viewport);
     stopLoop(viewport);
     loopVisibilityObserver?.unobserve(viewport);
     track.querySelectorAll('.loop-clone').forEach(el=>el.remove());
@@ -226,10 +302,15 @@
       });
       track.appendChild(clone);
     }
-    const controller={raf:0,visible:!loopVisibilityObserver,offset:0,last:performance.now(),speed:Math.max(10,Number(viewport.dataset.speed||45)),baseWidth,track,tick:null};
+    // A resize rebuild continues from the current position instead of
+    // jumping back to the first card.
+    const offset=previous?.baseWidth?previous.offset%baseWidth:0;
+    track.style.transform=`translate3d(${-offset}px,0,0)`;
+    const controller={raf:0,visible:previous?.baseWidth?previous.visible:!loopVisibilityObserver,offset,last:performance.now(),speed:Math.max(10,Number(viewport.dataset.speed||45)),baseWidth,track,tick:null};
     controller.tick=now=>{
       controller.raf=0;
       if(!controller.visible||document.hidden||reducedMotion.matches)return;
+      if(draggedLoops.has(viewport)){controller.last=now;controller.raf=requestAnimationFrame(controller.tick);return;}
       const dt=Math.min(.05,(now-controller.last)/1000);controller.last=now;
       controller.offset+=controller.speed*dt;
       if(controller.offset>=controller.baseWidth)controller.offset-=controller.baseWidth;
@@ -237,6 +318,7 @@
       controller.raf=requestAnimationFrame(controller.tick);
     };
     loopControllers.set(viewport,controller);
+    if(viewport.closest('#selected-content'))enableLoopDrag(viewport);
     if(loopVisibilityObserver)loopVisibilityObserver.observe(viewport);else startLoop(viewport);
   }
   function initLoopStrips(){document.querySelectorAll('[data-loop-strip]').forEach(setupLoopStrip);}
