@@ -5,6 +5,116 @@
     }
   };
 
+  // BEGIN LUEN optional inquiry journey — session only, never sent to GA4.
+  const initInboundJourney=()=>{
+    const empty={append:()=>{}};
+    const blocked=()=>window.location.origin!=='https://luenkorea.com'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1';
+    if(blocked())return empty;
+    const key='luen_inquiry_journey_v1';
+    const paths=new Set(["/","/services/","/services/youtube-creator-marketing/","/services/instagram-influencer-marketing/","/cases/","/cases/herahera-seoul-fnb/","/cases/ikeda-edita/","/cases/yuki-clinic/","/project-guide/","/about/","/contact/","/creators/masubuchi-sachiyo/","/creators/ikeda-mako/","/insights/","/insights/japan-influencer-marketing-cost/","/insights/japan-youtuber-matching-guide/","/insights/how-to-choose-japan-marketing-agency/","/insights/youtube-creator-marketing-metrics/","/insights/japan-inbound-creator-marketing/","/insights/japan-market-entry-preparation/","/insights/creator-content-in-store-experience/"]);
+    const safePath=value=>{
+      const p=typeof value==='string'?value.replace(/\/index\.html$/,'/'):'';
+      const canonical=p==='/'?p:(p.endsWith('/')?p:p+'/');
+      return paths.has(canonical)?canonical:'';
+    };
+    const source=()=>{
+      try{
+        const u=new URL(window.location.href);
+        const ref=document.referrer?new URL(document.referrer):null;
+        const src=(u.searchParams.get('utm_source')||'').toLowerCase();
+        const med=(u.searchParams.get('utm_medium')||'').toLowerCase();
+        const map={google:'Google',naver:'Naver',bing:'Bing',chatgpt:'ChatGPT','chatgpt.com':'ChatGPT',perplexity:'Perplexity',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',facebook:'Facebook',threads:'Threads'};
+        const tagged=Object.hasOwn(map,src)?map[src]:'';
+        if(tagged)return tagged+' / '+(['cpc','paid','paid_social','organic','social','referral','email','ai-assistant'].includes(med)?med:'tagged');
+        if(!ref)return 'direct_or_unknown';
+        if(ref.origin===window.location.origin)return 'internal_prior_unknown';
+        const host=ref.hostname.toLowerCase();
+        const matches=(domain)=>host===domain||host.endsWith('.'+domain);
+        if(matches('google.com')||matches('google.co.kr')||matches('google.co.jp'))return 'Google / referral';
+        if(matches('naver.com'))return 'Naver / referral';
+        if(matches('chatgpt.com')||matches('openai.com'))return 'ChatGPT / referral';
+        for(const domain of ['bing.com','perplexity.ai','instagram.com','youtube.com','tiktok.com','facebook.com','threads.net','threads.com']){
+          if(matches(domain))return domain+' / referral';
+        }
+        return 'other_external';
+      }catch(_err){return 'unknown';}
+    };
+    const allowedSource=/^(?:(?:Google|Naver|Bing|ChatGPT|Perplexity|Instagram|YouTube|TikTok|Facebook|Threads) \/ (?:cpc|paid|paid_social|organic|social|referral|email|ai-assistant|tagged)|(?:bing\.com|perplexity\.ai|instagram\.com|youtube\.com|tiktok\.com|facebook\.com|threads\.net|threads\.com) \/ referral|direct_or_unknown|internal_prior_unknown|other_external|unknown)$/;
+    let store;
+    // Verify both access and write before offering optional tracking.
+    try{store=window.sessionStorage;store.getItem(key);const probe=key+'_probe';store.setItem(probe,'1');store.removeItem(probe);}catch(_err){return empty;}
+    let revoked=false;
+    const now=()=>Date.now();
+    const lifetime=30*60*1000;
+    const load=()=>{
+      if(revoked||blocked())return null;
+      try{
+        const s=JSON.parse(store.getItem(key)||'null');
+        if(s?.choice==='no')return s;
+        if(s?.choice==='yes'&&Number.isFinite(s.started)&&Number.isFinite(s.last)&&s.started<=s.last&&s.last<=now()&&now()-s.last<=lifetime&&Array.isArray(s.pages)&&s.pages.length>0&&s.pages.length<=20&&s.pages[0]===s.landing&&s.pages.every(p=>safePath(p)===p)&&safePath(s.landing)&&typeof s.source==='string'&&allowedSource.test(s.source))return s;
+        store.removeItem(key);
+      }catch(_err){}
+      return null;
+    };
+    const save=s=>{try{store.setItem(key,JSON.stringify(s));return true;}catch(_err){return false;}};
+    const route=safePath(window.location.pathname);
+    if(!route)return empty;
+    let state=load();
+    const visit=()=>{
+      if(state?.choice!=='yes'||revoked||blocked()){state=null;return;}
+      if(now()-state.last>lifetime){state=null;try{store.removeItem(key);}catch(_err){}return;}
+      if(state.pages.at(-1)!==route&&state.pages.length<20)state.pages.push(route);
+      state.last=now();
+      if(!save(state)){state=null;revoked=true;}
+    };
+    visit();
+    // In-flow optional control: never blocks or replaces the inquiry CTA.
+    const footer=document.querySelector('footer');
+    if(footer){
+      const panel=document.createElement('section');
+      panel.setAttribute('aria-label','선택 방문 경로 공유');
+      panel.id='luenInquiryJourney';
+      panel.style.cssText='padding:12px 16px;background:#faf9f6;color:#24211d;font:14px/1.6 sans-serif;text-align:center;';
+      const status=document.createElement('span');
+      status.setAttribute('aria-live','polite');
+      const detail=document.createElement('a');
+      detail.href='/privacy.html';detail.textContent=' 개인정보처리방침 ';detail.style.cssText='color:#24211d;text-decoration:underline;';
+      const button=(label,action)=>{
+        const b=document.createElement('button');b.type='button';b.textContent=label;
+        b.style.cssText='margin:4px;padding:5px 10px;min-height:44px;border:1px solid #615b53;border-radius:5px;background:white;color:#24211d;cursor:pointer;font:inherit;';
+        b.addEventListener('click',action);return b;
+      };
+      const refresh=()=>{
+        status.textContent=state?.choice==='yes'?'방문 경로 공유 켜짐 (이 탭)':state?.choice==='no'?'방문 경로 공유 꺼짐':'선택: 동의 이후 이 탭의 유입 출처 분류·첫 기록 페이지·방문 경로·경과 시간을 기록합니다. 문의 시 상담 및 홈페이지 개선을 위해 Formspree(미국)에 함께 전송되며 상담 종료 후 1년 내 삭제합니다. 거부해도 문의 가능합니다.';
+        allow.hidden=state?.choice==='yes';deny.hidden=state?.choice==='no';
+      };
+      const allow=button('경로 공유 동의',()=>{
+        if(blocked())return;
+        revoked=false;
+        state={choice:'yes',started:now(),last:now(),source:source(),landing:route,pages:[route]};
+        if(!save(state)){state=null;revoked=true;}
+        refresh();
+      });
+      const deny=button('공유 안 함 / 철회',()=>{revoked=true;state={choice:'no'};try{store.removeItem(key);}catch(_err){}save(state);refresh();});
+      panel.append(status,detail,allow,deny);footer.before(panel);refresh();
+      window.addEventListener('pageshow',event=>{if(event.persisted){state=load();visit();refresh();}});
+    }
+    return {append:data=>{
+      // Re-read to respect withdrawal, timeout, or storage denial.
+      state=load();if(state?.choice!=='yes')return;
+      visit();if(!state)return;
+      data.set('journey_consent','opt_in_v1');
+      data.set('journey_entry_channel',state.source);
+      data.set('journey_first_recorded_page',state.landing);
+      data.set('journey_pages',state.pages.join(' > '));
+      data.set('journey_elapsed_seconds',String(Math.min(1800,Math.max(0,Math.floor((now()-state.started)/1000)))));
+    }};
+  };
+  // Optional attribution must never prevent the existing inquiry form from initializing.
+  let inboundJourney={append:()=>{}};
+  try{inboundJourney=initInboundJourney();}catch(_err){}
+  // END LUEN optional inquiry journey
+
   // Case Study inquiry context is static in index.html; JS only updates selection state.
   const inquiryFormForCase=document.getElementById('contactForm');
   const sourceCaseInput=inquiryFormForCase?.querySelector('input[name="source_case"]');
@@ -427,6 +537,7 @@
       setSubmitting(true);
 
       const data=new FormData(form);
+      try{inboundJourney.append(data);}catch(_err){} // Optional data never blocks submission.
       const company=(data.get('company')||'프로젝트 문의').toString().trim();
       data.set('_subject','[LUEN 홈페이지 문의] '+company);
       data.set('_replyto',(data.get('email')||'').toString());
