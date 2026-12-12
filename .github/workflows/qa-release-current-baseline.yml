@@ -6,21 +6,12 @@ permissions:
   contents: read
 jobs:
   same-runner-lighthouse:
-    if: ${{ github.event.pull_request.head.ref == 'release/services-inquiry-20261210' }}
+    if: ${{ github.event.pull_request.head.ref == 'release/services-inquiry-20261210' || github.event.pull_request.head.ref == 'perf/home-rail-init-20261211' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: home
-            route: /
-          - name: services
-            route: /services/
-          - name: youtube
-            route: /services/youtube-creator-marketing/
-          - name: instagram
-            route: /services/instagram-influencer-marketing/
+      matrix: ${{ fromJSON(github.event.pull_request.head.ref == 'perf/home-rail-init-20261211' && '{"include":[{"name":"home","route":"/"}]}' || '{"include":[{"name":"home","route":"/"},{"name":"services","route":"/services/"},{"name":"youtube","route":"/services/youtube-creator-marketing/"},{"name":"instagram","route":"/services/instagram-influencer-marketing/"}]}') }}
     steps:
       - name: Checkout exact PR candidate
         uses: actions/checkout@v4
