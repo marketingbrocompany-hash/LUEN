@@ -30,9 +30,24 @@ const state=page=>page.evaluate(sel=>{
 },targets);
 
 const scrollThrough=async page=>{
-  const h=await page.evaluate(()=>document.documentElement.scrollHeight);
-  for(let y=0;y<=h;y+=300){await page.evaluate(v=>window.scrollTo(0,v),y);await page.waitForTimeout(40);}
-  await page.waitForTimeout(1700);
+  // CSS smooth scrolling can cancel each preceding 40ms scroll request.
+  // Traverse actual viewport positions, rather than assuming requested Y
+  // was reached; preserve the same reveal assertions and transition wait.
+  let y=0;
+  for(let step=0;step<300;step++){
+    const position=await page.evaluate(v=>{
+      const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
+      window.scrollTo({top:Math.min(v,max),behavior:'instant'});
+      return {actual:window.scrollY,max};
+    },y);
+    if(Math.abs(position.actual-Math.min(y,position.max))>3)
+      throw Error('Scroll did not reach requested position: '+JSON.stringify({y,...position}));
+    await page.waitForTimeout(40);
+    const bottom=await page.evaluate(()=>window.scrollY>=document.documentElement.scrollHeight-window.innerHeight-3);
+    if(bottom){await page.waitForTimeout(1700);return;}
+    y=position.actual+300;
+  }
+  throw Error('Full scroll did not reach document bottom');
 };
 
 const browser=await chromium.launch({headless:true});

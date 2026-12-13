@@ -25,6 +25,8 @@ jobs:
       - name: Validate current audit scripts
         run: node --check scripts/qa-production-seo-audit.mjs && node --check scripts/lighthouse-preview.mjs
       - name: Audit live production pages, sitemap and GA4 tags (no writes)
+        env:
+          LUEN_EXPECTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: node scripts/qa-production-seo-audit.mjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -51,6 +53,7 @@ jobs:
       - name: Run Lighthouse mobile 3x and desktop 2x on production
         env:
           LUEN_LIGHTHOUSE_URL: https://luenkorea.com/
+          LUEN_EXPECTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: node scripts/lighthouse-preview.mjs
       - uses: actions/upload-artifact@v4
         if: always()
