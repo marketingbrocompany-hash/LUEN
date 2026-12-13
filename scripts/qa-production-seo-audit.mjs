@@ -71,6 +71,44 @@ for(const entry of entries){
     routes.push({path:pathname,sourceMatch,title,titleLength:title.length,descriptionLength:description.length,h1count,canonical,jsonLdCount:jsonLd.length,ogImage:!!ogImage,lastmod:entry.lastmod});
   }catch(e){errors.push('fetch failed '+entry.url+' '+String(e.message).slice(0,80))}
 }
+// Old URLs may retain historical Search Console impressions. Ensure they
+// still route visitors to the current canonical page; never request indexing.
+const retiredRoutes=[
+  ['/services/japan-marketing/','/services/#marketing-objectives'],
+  ['/services/japan-creator-marketing/','/services/#core-services'],
+  ['/services/japan-inbound/','/insights/japan-inbound-creator-marketing/'],
+  ['/cases/masubuchi-bibigo/','/creators/masubuchi-sachiyo/']
+];
+const retiredResults=[];
+for(const [old,target] of retiredRoutes){
+  const result={old,target,pass:false};
+  try{
+    const targetUrl=new URL(target,base),canonical=targetUrl.origin+targetUrl.pathname;
+    if(expected.includes(base+old))throw Error('Retired URL in sitemap');
+    if(!expected.includes(canonical))throw Error('Target missing from canonical sitemap');
+    const res=await fetchPublic(old);
+    result.status=res.status;
+    if(res.status!==200)throw Error('Unexpected legacy HTML response '+res.status);
+    const bytes=Buffer.from(await res.arrayBuffer()),html=bytes.toString('utf8');
+    const local=fs.readFileSync(new URL('..'+old+'index.html',import.meta.url));
+    if(sha256(bytes)!==sha256(local))throw Error('Legacy HTML differs from release');
+    if(tagValue(html,'canonical','rel','href')!==canonical)throw Error('Canonical mismatch');
+    const refresh=(html.match(/<meta\b[^>]*http-equiv=["']refresh["'][^>]*>/i)||[])[0]||'';
+    const content=(refresh.match(/\bcontent=["']([^"']+)["']/i)||[])[1]||'';
+    if(content!=='0; url='+target)throw Error('Immediate meta refresh missing or wrong');
+    if(![...html.matchAll(/window\.location\.replace\(\s*["']([^"']+)["']\s*\)/g)].some(m=>m[1]===target))throw Error('JS redirect mismatch');
+    if(![...html.matchAll(/<a\b[^>]*href=["']([^"']+)["']/g)].some(m=>m[1]===target))throw Error('No-script visitor link missing');
+    const destination=await fetchPublic(targetUrl.pathname);
+    if(destination.status!==200)throw Error('Target HTTP '+destination.status);
+    const dest=await destination.text();
+    if(tagValue(dest,'canonical','rel','href')!==canonical)throw Error('Destination canonical mismatch');
+    if(/noindex/i.test(tagValue(dest,'robots')+' '+(destination.headers.get('x-robots-tag')||'')))throw Error('Destination blocked from indexing');
+    if(targetUrl.hash&&!dest.includes('id="'+targetUrl.hash.slice(1)+'"')&&!dest.includes("id='"+targetUrl.hash.slice(1)+"'"))throw Error('Target anchor missing');
+    result.pass=true;
+  }catch(e){result.error=String(e.message).slice(0,160);errors.push('retired route '+old+' '+result.error);}
+  retiredResults.push(result);
+}
+console.log('LUEN_RETIRED_ROUTE_AUDIT '+JSON.stringify({checked:retiredResults.length,passed:retiredResults.filter(x=>x.pass).length,results:retiredResults}));
 const home=await(await fetchPublic('/')).text();
 let gaId='';
 const localHome=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -93,7 +131,7 @@ for(const script of scripts){
 if(!gaId)errors.push('GA4 initializer not found');
 if(!observedEvents.has('generate_lead'))warnings.push('generate_lead not statically found in JS');
 const summary={checkedAt:new Date().toISOString(),expectedSha:process.env.LUEN_EXPECTED_SHA||'unknown',origin:base,declaredPages:entries.length,checkedPages:routes.length,exactPageMatches:routes.filter(r=>r.sourceMatch).length,
-  ga4:{tagId:gaId,sourceEventNames:[...observedEvents],actualEventDeliveryVerified:false},routes,errors,warnings,
+  ga4:{tagId:gaId,sourceEventNames:[...observedEvents],actualEventDeliveryVerified:false},routes,retiredResults,errors,warnings,
   disclaimer:'Technical public HTML audit only. Does not prove pages are indexed or GA4 receives live events.'};
 fs.mkdirSync('seo-audit-results',{recursive:true});
 fs.writeFileSync('seo-audit-results/technical-seo.json',JSON.stringify(summary,null,2));
