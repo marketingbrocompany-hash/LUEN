@@ -7,7 +7,7 @@ Hosting/DNS runbook and rollback steps: docs/LUEN_PRODUCTION_ORIGIN_DNS_20261029
 Do not change DNS or customer portal settings as a side effect of a code deployment.
 Static integrity check: node scripts/check-site.mjs
 Detailed code audit: docs/luen-code-audit-20261017.md
-Do not delete historical stylesheets or replace asset-manifest.json without verifying dependencies.
+Historical image inventory: docs/archive/asset-manifest-2026-08.json (reference only; not runtime metadata). Verify dependencies before removing any active styles or scripts.
 
 --- HISTORICAL V10.8 ANALYTICS NOTES (retained for reference) ---
 
