@@ -37,8 +37,9 @@ for(const [engine,browserType] of [['chromium',chromium],['webkit',webkit]]){
         try{
           await page.goto(root+'/',{waitUntil:'load',timeout:45000});
           await page.evaluate(()=>document.fonts.ready);
-          const snapshot=async label=>{
-            const data=await page.evaluate(()=>{
+          const sameDocument=[];
+          const compareState=async label=>{
+            const data=await page.evaluate(({toggle})=>{
               const sheet=[...document.styleSheets].find(s=>s.href?.includes('/service-catalog.css?'));
               const matches=[],invalid=[];
               function scan(rules){
@@ -51,50 +52,54 @@ for(const [engine,browserType] of [['chromium',chromium],['webkit',webkit]]){
                 }
               }
               if(sheet)scan(sheet.cssRules);
-              const rows=[...document.querySelectorAll('body,body *')].filter(e=>!['SCRIPT','STYLE','NOSCRIPT','SOURCE'].includes(e.tagName)&&!e.closest('[aria-hidden="true"].loop-clone')).map(e=>{
-                const cs=getComputedStyle(e),r=e.getBoundingClientRect();
-                const rect=[r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100);
-                const styles=[...cs].map(k=>[k,cs.getPropertyValue(k)]);
-                const pseudos=['::before','::after'].map(p=>{const c=getComputedStyle(e,p);return [c.content,c.display,c.color,c.fontSize,c.backgroundColor,c.transform];});
-                return {tag:e.tagName,cls:e.getAttribute('class'),rect,styles,pseudos};
-              });
-              return {matches,invalid,rows,sheet:!!sheet,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
-            });
-            return {label,matches:data.matches,invalid:data.invalid,count:data.rows.length,hash:hash(data.rows),sheet:data.sheet,overflow:data.overflow,rows:data.rows};
-          };
-          const sameDocument=[];
-          // Compare the same document and exact interaction state, rather than
-          // treating independent navigation/scroll/animation timing as CSS changes.
-          // Preserve the full computed-style/geometry comparison and restore sheet.
-          const compareState=async label=>{
-            if(variant!=='baseline')return snapshot(label);
-            const before=await snapshot(label);
-            const toggle=disabled=>page.evaluate(value=>{
-              const sheet=[...document.styleSheets].find(s=>s.href?.includes('/service-catalog.css?'));
-              if(!sheet)throw Error('Missing catalog stylesheet');
-              sheet.disabled=value;
-              void document.documentElement.offsetHeight;
-              return sheet.disabled;
-            },disabled);
-            let off,restored;
-            try{
-              assert.equal(await toggle(true),true);
-              off=await snapshot(label+'-disabled');
-            }finally{assert.equal(await toggle(false),false);}
-            restored=await snapshot(label+'-restored');
-            const diff=(a,b)=>{
-              const out=[];
-              for(let i=0;i<Math.max(a.rows.length,b.rows.length);i++){
-                const x=a.rows[i],y=b.rows[i];
-                if(JSON.stringify(x)===JSON.stringify(y))continue;
-                if(out.length>=8)break;
-                out.push({i,tag:x?.tag,cls:x?.cls,rect:[x?.rect,y?.rect],properties:x?.styles?.filter((p,j)=>JSON.stringify(p)!==JSON.stringify(y?.styles?.[j])).slice(0,5)});
+              const capture=()=>{
+                const rows=[...document.querySelectorAll('body,body *')].filter(e=>!['SCRIPT','STYLE','NOSCRIPT','SOURCE'].includes(e.tagName)&&!e.closest('[aria-hidden="true"].loop-clone')).map(e=>{
+                  const cs=getComputedStyle(e),r=e.getBoundingClientRect();
+                  const rect=[r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100);
+                  const styles=[...cs].map(k=>[k,cs.getPropertyValue(k)]);
+                  const pseudos=['::before','::after'].map(p=>{const c=getComputedStyle(e,p);return [c.content,c.display,c.color,c.fontSize,c.backgroundColor,c.transform];});
+                  return {tag:e.tagName,cls:e.getAttribute('class'),rect,styles,pseudos};
+                });
+                return {rows,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
+              };
+              const diff=(a,b)=>{
+                const out=[];
+                for(let i=0;i<Math.max(a.rows.length,b.rows.length);i++){
+                  const x=a.rows[i],y=b.rows[i];
+                  if(JSON.stringify(x)===JSON.stringify(y))continue;
+                  if(out.length>=8)break;
+                  out.push({i,tag:x?.tag,cls:x?.cls,rect:[x?.rect,y?.rect],properties:x?.styles?.filter((p,j)=>JSON.stringify(p)!==JSON.stringify(y?.styles?.[j])).slice(0,5)});
+                }
+                return out;
+              };
+              const before=capture();
+              if(!toggle)return {before,matches,invalid,sheet:!!sheet};
+              if(!sheet||sheet.disabled)throw Error('Expected enabled catalog sheet');
+              // All captures occur synchronously in one browser task; no await
+              // between snapshots, no scroll/resize/observer callback interleaving.
+              const noop=capture();
+              let off,restored;
+              try{
+                sheet.disabled=true;
+                if(!sheet.disabled)throw Error('Could not disable sheet');
+                void document.documentElement.offsetHeight;
+                off=capture();
+              }finally{
+                sheet.disabled=false;
+                if(sheet.disabled)throw Error('Could not restore sheet');
+                void document.documentElement.offsetHeight;
               }
-              return out;
-            };
-            const pass=before.hash===off.hash&&before.hash===restored.hash&&before.count===off.count&&before.count===restored.count;
-            sameDocument.push({label,pass,disabledDiff:diff(before,off),restoredDiff:diff(before,restored)});
-            return before;
+              restored=capture();
+              const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+              return {before,matches,invalid,sheet:!!sheet,isolation:{
+                controlPass:eq(before,noop),
+                pass:eq(before,noop)&&eq(before,off)&&eq(before,restored),
+                controlDiff:diff(before,noop),disabledDiff:diff(before,off),restoredDiff:diff(before,restored),
+                overflow:[before.overflow,noop.overflow,off.overflow,restored.overflow]
+              }};
+            },{toggle:variant==='baseline'});
+            if(data.isolation)sameDocument.push({label,...data.isolation});
+            return {label,matches:data.matches,invalid:data.invalid,count:data.before.rows.length,hash:hash(data.before.rows),sheet:data.sheet,overflow:data.before.overflow};
           };
           const snapshots=[await compareState('initial')];
           await page.locator('#services').scrollIntoViewIfNeeded();
@@ -112,7 +117,7 @@ for(const [engine,browserType] of [['chromium',chromium],['webkit',webkit]]){
             await page.waitForTimeout(500);
             snapshots.push(await compareState('mobile-menu-open'));
           }
-          states[variant]={snapshots:snapshots.map(({rows,...rest})=>rest),sameDocument,errors,requests:requests.length};
+          states[variant]={snapshots,sameDocument,errors,requests:requests.length};
         }catch(e){failures.push({engine,width,variant,error:String(e.message).slice(0,250)});}
         finally{await context.close();}
       }
@@ -129,7 +134,7 @@ for(const [engine,browserType] of [['chromium',chromium],['webkit',webkit]]){
     }
   }finally{await browser.close();}
 }
-const report={scope:'Local, reduced-motion, external fonts blocked; same-document disable/restore causal comparison plus independent-navigation differences reported separately; not release equivalence, field performance or full visual QA.',results,failures};
+const report={scope:'Local, reduced-motion, external fonts blocked; single synchronous browser task with no-op control and disable/restore causal comparison plus independent-navigation differences reported separately; not release equivalence, field performance or full visual QA.',results,failures};
 fs.mkdirSync('qa-screenshots',{recursive:true});
 fs.writeFileSync('qa-screenshots/home-service-catalog-scope.json',JSON.stringify(report,null,2));
 console.log('LUEN_HOME_CATALOG_SCOPE '+JSON.stringify({results:results.map(({engine,width,pass,states,matched,invalid,mismatches,isolationPass,sameDocument,requests,errors})=>({engine,width,pass,states,matched,invalid,mismatches,isolationPass,sameDocument,requests,errors})),failures}));
