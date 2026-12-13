@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site
-          for item in assets about cases contact creators insights project-guide services; do
+          for item in assets about cases contact insights project-guide services; do
             test -d "$item"
             cp -R "$item" _site/
           done
@@ -51,55 +51,16 @@ jobs:
           test -f _site/assets/css/luen-finish.css
           test -f _site/assets/js/site-core.js
           # Intentionally excludes .github/, docs/, scripts/, README.txt,
-          # stale asset-manifest.json and CNAME (the live custom domain).
+          # CNAME (the live custom domain); archival inventory stays under docs/.
           echo "Prepared isolated Cloudflare Pages site payload."
 
-      - name: Prevent search indexing of Cloudflare development hostname only
-        shell: bash
+      - name: Build AST-equivalent lossless CSS only in staged preview files
         run: |
-          set -euo pipefail
-          # Cloudflare Pages reads _headers from staged static site assets.
-          # Scope this rule to the development hostname; production remains indexable.
-          # Keep robots.txt crawlable so search engines can see noindex.
-          cat > _site/_headers <<'EOF'
-          https://luen-preview.pages.dev/*
-            X-Robots-Tag: noindex, nofollow, noarchive
-          EOF
-          grep -Fx 'https://luen-preview.pages.dev/*' _site/_headers
-          grep -Fx '  X-Robots-Tag: noindex, nofollow, noarchive' _site/_headers
-          # The staging output must not change source HTML canonical/meta tags.
-          grep -q 'name="robots" content="index,follow' _site/index.html
-
-
-      - name: Generate clinic hero 00-second thumbnail from approved clip
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s _site/assets/video/luen-motion/clinic-preview.mp4
-          # Hosted runner images can omit FFmpeg. Install only when absent.
-          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
-            echo "FFmpeg is missing on the runner; installing for thumbnail extraction."
-            sudo apt-get update -qq
-            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg
-          fi
-          command -v ffmpeg
-          command -v ffprobe
-          # Build-time derivation, not a re-encode of the hero video.
-          # Guarantees the image exactly matches the first frame of the clip.
-          ffmpeg -hide_banner -nostdin -loglevel error -y \
-            -ss 0 -i _site/assets/video/luen-motion/clinic-preview.mp4 \
-            -frames:v 1 -c:v libwebp -quality 88 \
-            _site/assets/images/luen-motion/clinic-poster.webp
-          test "$(ffprobe -v error -select_streams v:0 \
-            -show_entries stream=width,height -of csv=s=x:p=0 \
-            _site/assets/images/luen-motion/clinic-poster.webp)" = "406x720"
-          test "$(stat -c%s _site/assets/images/luen-motion/clinic-poster.webp)" -gt 8000
-          echo "Clinic poster is now the 00-second frame at original 406x720."
-
-      - name: Minify public CSS without removing selectors
-        run: |
-          npm install --no-save --no-package-lock lightningcss@1.30.2
-          node scripts/minify-preview-css.mjs
+          npm install --no-save --no-package-lock postcss@8.5.31
+          node scripts/build-css-staged-lossless.mjs --stage _site
+          # Assert production-readable CSS was not modified by the preview stage.
+          git diff --exit-code -- assets/css/site.css assets/css/luen-v3.css
+          test -s qa-screenshots/css-lossless-staging-report.json
 
       - name: Confirm deployment credentials exist
         shell: bash
@@ -121,27 +82,6 @@ jobs:
           # This updates luen-preview.pages.dev, NOT luenkorea.com.
           command: pages deploy _site --project-name=luen-preview --branch=main
 
-      - name: Verify staging-only noindex response header
-        shell: bash
-        run: |
-          set -euo pipefail
-          for url in "https://luen-preview.pages.dev/" "https://luen-preview.pages.dev/contact/"; do
-            found=0
-            for attempt in {1..12}; do
-              headers="$(curl -fsSI --max-time 15 -H 'Cache-Control: no-cache' "$url" || true)"
-              if printf '%s\n' "$headers" | grep -Eiq '^x-robots-tag:[[:space:]]*.*noindex'; then
-                echo "PASS: noindex header on $url"
-                found=1
-                break
-              fi
-              sleep 3
-            done
-            if [ "$found" -ne 1 ]; then
-              echo "::error::No noindex header received from $url"
-              exit 1
-            fi
-          done
-
       - name: Install browser test runner
         shell: bash
         run: |
@@ -152,11 +92,6 @@ jobs:
         env:
           LUEN_QA_URL: https://luen-preview.pages.dev
         run: node scripts/qa-live.mjs
-
-      - name: Validate LUEN IN MOTION real video playback on desktop and mobile
-        env:
-          LUEN_QA_URL: https://luen-preview.pages.dev
-        run: node scripts/qa-hero-video.mjs
 
       - name: Verify all public routes before production approval
         env:

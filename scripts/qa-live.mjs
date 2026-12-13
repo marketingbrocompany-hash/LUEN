@@ -9,6 +9,11 @@ const failures = [], warnings = [], results = [];
 const screenshots = path.join(process.cwd(), 'qa-screenshots');
 fs.mkdirSync(screenshots, {recursive:true});
 const browser = await chromium.launch({headless:true});
+async function isolatedContext(browser,options={}){
+  const ctx=await browser.newContext(options);
+  await ctx.route(url=>/(^|\.)(googletagmanager\.com|google-analytics\.com)$/.test(url.hostname),route=>route.abort());
+  return ctx;
+}
 const widths = [
   {name:'desktop',width:1440,height:900},
   {name:'laptop',width:1280,height:800},
@@ -25,7 +30,7 @@ const warn=(where,message)=>warnings.push({where,message});
 const wrap=(fn)=>(...a)=>{try{return fn(...a);}catch(e){return null;}};
 try {
   for(const v of widths) {
-    const context = await browser.newContext({
+    const context = await isolatedContext(browser,{
       viewport:{width:v.width,height:v.height},
       deviceScaleFactor:1,
       reducedMotion:'reduce', // stable screenshots while respecting users' preference
@@ -63,9 +68,12 @@ try {
       return {insideGallery:!!work?.closest('section#selected-content'),
         clips:work?.querySelectorAll('.portfolio-card').length,
         reels:work?.querySelectorAll('.portfolio-card.portrait').length,
-        caseCTA:!!document.querySelector('#cases .case-inquiry-v7 a[href="#contact"]')};
+        caseEntries:document.querySelectorAll('#cases.luen-case-index .luen-case-link').length,
+         caseDestinations:[...document.querySelectorAll('#cases.luen-case-index .luen-case-link')].map(a=>a.getAttribute('href')),
+        redundantCaseCTA:!!document.querySelector('#cases .case-inquiry-v7')};
     });
-    if(!mediaJourney.insideGallery||mediaJourney.clips!==12||mediaJourney.reels!==6||!mediaJourney.caseCTA)
+    const expectedCaseDestinations=['/cases/herahera-seoul-fnb/','/creators/ikeda-mako/','/cases/yuki-clinic/','/creators/masubuchi-sachiyo/'];
+    if(!mediaJourney.insideGallery||mediaJourney.clips!==12||mediaJourney.reels!==6||mediaJourney.caseEntries!==4||JSON.stringify(mediaJourney.caseDestinations)!==JSON.stringify(expectedCaseDestinations)||mediaJourney.redundantCaseCTA)
       serious(v.name,'Separated campaign/gallery regression: '+JSON.stringify(mediaJourney));
     const doc=await page.evaluate(()=>{
       const html=document.documentElement, body=document.body, nav=document.querySelector('#nav');
@@ -94,11 +102,11 @@ try {
         loopCloneSets:document.querySelectorAll('.loop-clone').length,
         lazyImages:document.querySelectorAll('img[loading="lazy"]').length,
         htmlScrollBehavior:getComputedStyle(html).scrollBehavior,
-        analyticsConfigured:Array.isArray(window.dataLayer) &&
-          typeof window.gtag==='function' &&
-          window.dataLayer.some(x=>x?.[0]==='config' && x?.[1]==='G-QXBK6XEK7G'),
-        analyticsScriptAsync:(()=>{const s=document.querySelector('script[src*="googletagmanager.com/gtag/js"]');
-          return Boolean(s?.async);})(),
+        analyticsConfigured:Array.isArray(window.dataLayer) && typeof window.gtag==='function',
+        analyticsOriginAllowed:location.origin==='https://luenkorea.com',
+        analyticsConfigCount:(window.dataLayer||[]).filter(x=>x?.[0]==='config'&&x?.[1]==='G-QXBK6XEK7G').length,
+        analyticsLoaderCount:document.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]').length,
+        analyticsScriptAsync:(()=>{const s=document.querySelector('script[src*="googletagmanager.com/gtag/js"]');return Boolean(s?.async);})(),
         overflowCandidates,
       };
     });
@@ -171,7 +179,7 @@ try {
     if(!heroMotion.pauseText?.includes('재생'))
       serious(v.name,'Reduced-motion hero should present opt-in playback');
     if(doc.h1Count!==1)serious(v.name,'Expected exactly one H1, got '+doc.h1Count);
-    if(!doc.analyticsConfigured || !doc.analyticsScriptAsync)serious(v.name,'GA4 config or async loader missing');
+    if(!doc.analyticsConfigured||doc.analyticsConfigCount!==(doc.analyticsOriginAllowed?1:0)||doc.analyticsLoaderCount!==(doc.analyticsOriginAllowed?1:0)||(doc.analyticsOriginAllowed&&!doc.analyticsScriptAsync))serious(v.name,'GA4 production-origin isolation or async loader failed');
     if(doc.documentWidth>doc.clientWidth+3)serious(v.name,'Horizontal page overflow '+doc.documentWidth+'px > '+doc.clientWidth+'px');
     if(!doc.heroVisible || !doc.ctaCount)serious(v.name,'Hero or CTA is hidden');
     if(doc.titleCount!==5)serious(v.name,'Expected 5 home section H2 headings; found '+doc.titleCount);
@@ -237,7 +245,7 @@ try {
     await context.close();
   }
   // Check actual internal routes, including case studies and service detail pages.
-  const ctx=await browser.newContext();
+  const ctx=await isolatedContext(browser);
   const p=await ctx.newPage();
   await p.goto(BASE,{waitUntil:'domcontentloaded',timeout:60000});
   const links=await p.locator('a[href]').evaluateAll(all=>[...new Set(all.map(a=>a.getAttribute('href'))
@@ -284,7 +292,7 @@ try {
   // while reduced-motion mode must remain readable without animation.
   const motionAudit=[];
   for(const mode of ['no-preference','reduce']){
-    const motionContext=await browser.newContext({
+    const motionContext=await isolatedContext(browser,{
       viewport:{width:390,height:844},
       reducedMotion:mode
     });
@@ -324,7 +332,7 @@ try {
   // Orbital hero QA: each clip's ended event rotates three upright cards
   // along their elliptical path by 120 degrees, instead of using a timer.
   // Dispatching ended avoids a codec dependency while testing the controller.
-  const orbitContext=await browser.newContext({
+  const orbitContext=await isolatedContext(browser,{
     viewport:{width:1440,height:900},reducedMotion:'no-preference'
   });
   const orbitPage=await orbitContext.newPage();
@@ -358,7 +366,7 @@ try {
   const iosAudit=[];
   const iphoneUserAgent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
   for(const mode of ['no-preference','reduce']){
-    const iosContext=await browser.newContext({
+    const iosContext=await isolatedContext(browser,{
       viewport:{width:390,height:844},
       deviceScaleFactor:2,
       isMobile:true,hasTouch:true,
