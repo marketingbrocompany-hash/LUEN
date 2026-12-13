@@ -1,0 +1,37 @@
+/* Service catalogue: scoped to the existing LUEN design tokens. */
+.luen-package-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.5vw,22px);}
+.luen-package-card{min-width:0;display:flex;flex-direction:column;gap:12px;padding:clamp(18px,2vw,28px);border:1px solid var(--luen-line);border-radius:24px;background:var(--luen-canvas);color:var(--luen-ink);}
+.luen-package-card--featured{border:2px solid var(--luen-orange);}
+.luen-package-card>span{color:var(--luen-ink-soft);font-size:11px;font-weight:700;letter-spacing:.05em;}
+.luen-package-card--featured>span{color:var(--luen-orange);}
+.luen-package-card h3{font-size:clamp(17px,1.7vw,23px);line-height:1.25;overflow-wrap:anywhere;margin:0;min-height:3.75em;}
+.luen-package-card .luen-package-price{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.05em;line-height:1.15;}
+.luen-package-card small{font-size:12px;color:var(--luen-muted);}
+.luen-package-card p{font-size:14px;line-height:1.65;margin:0;color:var(--luen-ink-soft);}
+.luen-package-card .luen-package-count{border-top:1px solid var(--luen-line);padding-top:12px;font-weight:700;color:var(--luen-ink);}
+.luen-package-card a{margin-top:auto;display:inline-block;padding-top:12px;font-weight:700;color:var(--luen-ink);}
+.luen-package-card a:focus-visible{outline:2px solid var(--luen-orange);outline-offset:4px;}
+.luen-package-note{font-size:14px;line-height:1.75;margin-top:24px;color:var(--luen-ink-soft);}
+.luen-platform-grid .luen-package-card h3{min-height:0;}
+@media(max-width:1050px){.luen-package-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.luen-package-card h3{min-height:0;}}
+@media(max-width:560px){.luen-package-grid{grid-template-columns:1fr;}.luen-package-card{border-radius:18px;}}
+
+/* Keep homepage cards editorial and place navigation in a separate accessible row. */
+html body #services .luen-service-catalog-links{display:flex;position:static;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:flex-start;margin:12px 0 20px;padding:0;background:transparent;border:0;box-shadow:none;min-height:0;width:auto;}
+html body #services .luen-service-catalog-links a{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 0;box-sizing:border-box;font-size:14px;line-height:1.5;color:#4A423C;text-decoration:none;font-weight:600;}
+html body #services .luen-service-catalog-links a:hover{text-decoration:underline;}
+html body #services .luen-service-catalog-links a:focus-visible{outline:2px solid #B9552A;outline-offset:3px;}
+.luen-package-card a{min-height:44px;display:flex;align-items:center;box-sizing:border-box;}
+@media(max-width:560px){html body #services .luen-service-catalog-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;}html body #services .luen-service-catalog-links a{min-width:0;overflow-wrap:anywhere;font-size:13px;}}
+
+/* Visual review: terms before options and legible secondary actions. */
+.luen-package-note{margin:0 0 22px;padding:12px 16px;border-left:2px solid var(--luen-orange);background:#F7F2E9;color:#3A302A;font-size:14px;}
+#marketing-packages .luen-package-card>span{font-size:13px;letter-spacing:0;color:#57443B;}
+#marketing-packages .luen-package-card--featured>span{color:#A74722;}
+#marketing-packages .luen-package-card h3{min-height:2.5em;}
+@media(max-width:1050px){#marketing-packages .luen-package-card h3{min-height:0;}}
+.luen-subpage .luen-page-hero .luen-page-actions .btn-secondary,
+.luen-subpage .luen-page-section:not(.luen-page-section--ink) .luen-page-actions .btn-secondary{color:#3A302A;background:#F7F2E9;border:1px solid #9B8B80;min-height:44px;}
+.luen-subpage .luen-page-hero .luen-page-actions .btn-secondary:hover,
+.luen-subpage .luen-page-section:not(.luen-page-section--ink) .luen-page-actions .btn-secondary:hover{color:#A74722;border-color:#A74722;}
+.luen-subpage .luen-page-actions .btn-secondary:focus-visible{outline:2px solid #A74722;outline-offset:3px;}

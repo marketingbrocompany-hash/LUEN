@@ -16,13 +16,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Verify current homepage and audit syntax
+        env:
+          LUEN_MAIN_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: |
           node scripts/check-site.mjs
           node --check scripts/qa-lcp-css-render-audit.mjs
+          git diff --exit-code "$LUEN_MAIN_SHA" HEAD -- index.html assets
       - name: Install Chromium browser without production deployment
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
@@ -35,7 +40,7 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Measure poster response versus LCP and per-file CSS rule use
+      - name: Measure hero text and poster LCP, render-blocking resources, fonts and CSS use
         env:
           LUEN_MAIN_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: node scripts/qa-lcp-css-render-audit.mjs

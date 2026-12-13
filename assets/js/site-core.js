@@ -21,14 +21,15 @@
   });
 
   // LUEN V10.8 — GA4 funnel tracking. No form field values or personal data are sent.
-  document.querySelectorAll('a.btn[href^="#"], a.nav-contact[href^="#"], a.case-inquiry-btn[href^="#"], a.faq-cta[href^="#"], a.float-cta[href^="#"]').forEach(link=>{
+  document.querySelectorAll('a.btn[href^="#"], a.nav-contact[href^="#"], a.case-inquiry-btn[href^="#"], a.faq-cta[href^="#"], a.float-cta[href^="#"], a[href="/contact"], a[href^="/contact/"], a[href^="/contact?"]').forEach(link=>{
     link.addEventListener('click',()=>{
       const href=link.getAttribute('href');
       if(!href||href==='#') return;
       const label=(link.textContent||'').replace(/\s+/g,' ').trim().slice(0,80);
       track('cta_click',{
         cta_label:label,
-        target_section:href,
+        // Do not forward query strings or creator/service parameters to analytics.
+        target_section: /^\/contact(?:\/|\?|$)/.test(href)?'/contact/':href,
         page_path:window.location.pathname
       });
     });
@@ -36,10 +37,14 @@
 
   const nav=document.getElementById('nav');
   const floatCta=document.getElementById('floatCta');
+  const heroCta=document.querySelector('main#top>.hero .hero-cta');
   const contactSection=document.getElementById('contact');
   const gallerySection=document.getElementById('selected-content');
+  const partnerSection=document.getElementById('partner-creators');
   const servicesSection=document.querySelector('#services.luen-services-editorial');
   const faqCta=document.querySelector('#faq .faq-cta');
+  const packageSection=document.getElementById('marketing-packages');
+  const showcaseSections=[...document.querySelectorAll('body.luen-services-showcase [data-showcase-cta-exclude]')];
   const scrollProgress=document.getElementById('scrollProgress');
   let contactVisible=false;
   let ticking=false;
@@ -47,11 +52,21 @@
   function syncFloatCta(){
     if(!floatCta)return;
     const pastHero=window.scrollY>window.innerHeight*.72;
+    // Never show the fixed project CTA while the hero's own CTA is visible.
+    // Keep the existing threshold and gallery/services/FAQ exclusions intact.
+    const heroCtaRect=heroCta?.getBoundingClientRect();
+    const heroCtaVisible=Boolean(heroCtaRect&&heroCtaRect.width
+      &&heroCtaRect.top<window.innerHeight&&heroCtaRect.bottom>0);
     // Avoid obscuring the YouTube/Reels thumbnails on narrow screens.
     // Restore the existing orange CTA immediately after the gallery.
     const rect=gallerySection?.getBoundingClientRect();
     const galleryVisible=window.matchMedia('(max-width: 700px)').matches
       &&rect&&rect.top<window.innerHeight-60&&rect.bottom>60;
+    // The partner roster already has direct creator-specific inquiry links.
+    // On narrow screens the fixed general inquiry CTA must not cover them.
+    const partnerRect=partnerSection?.getBoundingClientRect();
+    const partnerVisible=Boolean(window.matchMedia('(max-width: 700px)').matches
+      &&partnerRect&&partnerRect.top<window.innerHeight&&partnerRect.bottom>0);
     // The SERVICES editorial row now has one prominent project CTA. Keep
     // the global floating button out of this section to avoid duplicate CTAs.
     const serviceRect=servicesSection?.getBoundingClientRect();
@@ -61,7 +76,14 @@
     const faqCtaRect=faqCta?.getBoundingClientRect();
     const faqCtaVisible=Boolean(faqCtaRect&&faqCtaRect.width
       &&faqCtaRect.top<window.innerHeight&&faqCtaRect.bottom>0);
-    floatCta.classList.toggle('show',pastHero&&!contactVisible&&!galleryVisible&&!servicesVisible&&!faqCtaVisible);
+    // Preserve package-specific inquiry links without the floating CTA overlay.
+    const packageRect=packageSection?.getBoundingClientRect();
+    const packagesVisible=Boolean(packageRect&&packageRect.top<window.innerHeight&&packageRect.bottom>0);
+    const showcaseVisible=showcaseSections.some(section=>{
+      const r=section.getBoundingClientRect();
+      return r.top<window.innerHeight&&r.bottom>0;
+    });
+    floatCta.classList.toggle('show',pastHero&&!heroCtaVisible&&!contactVisible&&!galleryVisible&&!partnerVisible&&!servicesVisible&&!faqCtaVisible&&!packagesVisible&&!showcaseVisible);
   }
 
   if(contactSection&&'IntersectionObserver' in window){

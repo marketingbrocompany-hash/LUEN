@@ -6,6 +6,7 @@ import path from 'node:path';
 import {chromium} from 'playwright';
 
 const origin=process.env.LUEN_AUDIT_URL||'http://127.0.0.1:4173/';
+if(new URL(origin).origin!=='http://127.0.0.1:4173')throw Error('Local QA origin required');
 const out='qa-screenshots/lcp-critical-css';
 fs.mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
@@ -27,7 +28,7 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
     });
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
     await cdp.send('Performance.enable');
-    await page.route(/https:\/\/(?:www\.)?(?:googletagmanager\.com|google-analytics\.com)\//,r=>r.abort());
+    await page.route('**/*',r=>{const u=new URL(r.request().url());const allowed=['http://127.0.0.1:4173','https://cdn.jsdelivr.net','https://fonts.googleapis.com','https://fonts.gstatic.com'];return r.request().method()==='GET'&&allowed.includes(u.origin)?r.continue():r.abort();});
     page.on('response',r=>{
       const url=r.url();
       if(/\.css(?:\?|$)|\.woff2?(?:\?|$)|confier-poster\.webp/.test(url))
@@ -38,8 +39,9 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
         networkFailures.push({url:r.url().slice(0,220),reason:r.failure()});
     });
     await page.addInitScript(()=>{
-      window.__luenLCPAudit={lcp:[],longTasks:[],shifts:[],paint:[]};
+      window.__luenLCPAudit={lcp:[],longTasks:[],shifts:[],paint:[],fontEvents:[]};
       const x=window.__luenLCPAudit;
+      for(const type of ['loading','loadingdone','loadingerror'])document.fonts.addEventListener(type,e=>x.fontEvents.push({type,at:performance.now(),families:[...e.fontfaces].map(f=>f.family).slice(0,20)}));
       try{new PerformanceObserver(l=>{for(const e of l.getEntries())x.lcp.push({
         at:e.startTime,tag:e.element?.tagName,src:e.element?.currentSrc||e.url||null,
         id:e.element?.id||null,className:String(e.element?.className||'').slice(0,180)
@@ -72,6 +74,10 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
         top:r.top,bottom:r.bottom,width:r.width,height:r.height};
       };
       const nav=performance.getEntriesByType('navigation')[0];
+      const desc=document.querySelector('.hero-desc');
+      const computed=desc?getComputedStyle(desc):null;
+      const relevant=resources.filter(r=>/\.css(?:\?|$)|\.js(?:\?|$)|\.woff2?(?:\?|$)|fonts\.googleapis\.com\/css|pretendard.*\.css/.test(r.name));
+      const timing=r=>({name:r.name,start:r.startTime,end:r.responseEnd,duration:r.duration,blocking:r.renderBlockingStatus??null,initiator:r.initiatorType,transferSize:r.transferSize});
       return {
         lcp:data.lcp,paints:data.paint,longTasks:data.longTasks,layoutShifts:data.shifts,
         hero:rect(hero),confier:rect(first),
@@ -81,7 +87,7 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
           transferSize:r.transferSize})),
         nav:nav?{domContentLoaded:nav.domContentLoadedEventEnd,load:nav.loadEventEnd}:null,
         overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
-        fontStatus:document.fonts.status,jsErrors:window.__luenJavaScriptErrors||[]
+        fontStatus:document.fonts.status,fontEvents:data.fontEvents,heroText:desc?{rect:rect(desc),family:computed.fontFamily,weight:computed.fontWeight,visibility:computed.visibility,opacity:computed.opacity}:null,resourceTimeline:relevant.map(timing),jsErrors:window.__luenJavaScriptErrors||[]
       };
     });
     const measured=await cdp.send('Performance.getMetrics');
@@ -102,19 +108,19 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
     const last=report.lcp?.at(-1),poster=report.poster;
     const result={device,width,run,status,error,
       latestLCP:last,lcpCount:report.lcp?.length,
-      lcpDelayAfterPoster:last&&poster?Math.round(last.at-poster.end):null,
+      lcpDelayAfterPoster:last?.tag==='IMG'&&String(last.src||'').includes('confier-poster.webp')&&poster?Math.round(last.at-poster.end):null,
       poster,paints:report.paints,longTasks:report.longTasks.slice(0,30),
       totalLongTaskMs:report.longTasks.reduce((a,b)=>a+b.duration,0),
       nonInputCLS:report.layoutShifts.reduce((a,b)=>a+b.value,0),
       metrics,cssCoverage:styles,cssResourceTiming:report.css,
-      overflow:report.overflow,fontStatus:report.fontStatus,
+      overflow:report.overflow,fontStatus:report.fontStatus,fontEvents:report.fontEvents,heroText:report.heroText,resourceTimeline:report.resourceTimeline,
       failedRequests:networkFailures,assetResponses:responses};
     tests.push(result);
-    if(error||status!==200||!report.poster||report.overflow>2)
+    if(error||status!==200||!report.poster||!last||!report.heroText||report.overflow>2)
       failures.push({device,run,error,status,poster:!!report.poster,overflow:report.overflow});
     console.log('LUEN_CSS_LCP_AUDIT_SAMPLE '+JSON.stringify({
       device,run,status,error,lcp:last,poster,delay:result.lcpDelayAfterPoster,
-      usedCSS:styles.slice(0,10),metrics,failures:networkFailures}));
+      usedCSS:styles.slice(0,10),metrics,failures:networkFailures,heroText:report.heroText,paints:report.paints,fontEvents:report.fontEvents,blockingResources:(report.resourceTimeline||[]).filter(r=>r.blocking==='blocking').sort((a,b)=>b.end-a.end).slice(0,15)}));
     await context.close();
   }
 }
@@ -123,7 +129,7 @@ const output={kind:'CI-only synthetic Chromium audit; CSS coverage is page-wide,
   sourceSha:process.env.LUEN_MAIN_SHA||'unknown',tests,failures};
 fs.writeFileSync(path.join(out,'audit.json'),JSON.stringify(output,null,2));
 const heroSummary=tests.map(t=>({device:t.device,run:t.run,
-  LCP:Math.round(t.latestLCP?.at||0),posterResponseEnd:Math.round(t.poster?.end||0),
+  LCP:Math.round(t.latestLCP?.at||0),lcpTag:t.latestLCP?.tag,lcpClass:t.latestLCP?.className,posterResponseEnd:Math.round(t.poster?.end||0),
   delayAfterPoster:t.lcpDelayAfterPoster,styleRecalcMs:Math.round((t.metrics.RecalcStyleDuration||0)*1000),
   layoutMs:Math.round((t.metrics.LayoutDuration||0)*1000),
   longTaskMs:Math.round(t.totalLongTaskMs)}));
@@ -131,9 +137,9 @@ console.log('LUEN_CSS_LCP_AUDIT_SUMMARY '+JSON.stringify({heroSummary,failures})
 if(process.env.GITHUB_STEP_SUMMARY){
   let md='## LUEN mobile/desktop LCP source audit (read-only)\n\n';
   md+='CSS coverage represents all matched elements in the document, **NOT just the first viewport**. Chromium 4x CPU + throttled local HTTP, not field Core Web Vitals.\n\n';
-  md+='| Device | Iteration | LCP ms | Poster response end ms | Gap after poster ms | Style recalc ms | Long tasks ms |\n';
-  md+='|---|---:|---:|---:|---:|---:|---:|\n';
-  for(const d of heroSummary)md+='| '+[d.device,d.run,d.LCP,d.posterResponseEnd,d.delayAfterPoster,d.styleRecalcMs,d.longTaskMs].join(' | ')+' |\n';
+  md+='| Device | Iteration | LCP ms | LCP element | Poster response end ms | Poster LCP gap ms | Style recalc ms | Long tasks ms |\n';
+  md+='|---|---:|---:|---|---:|---:|---:|---:|\n';
+  for(const d of heroSummary)md+='| '+[d.device,d.run,d.LCP,d.lcpTag+' '+d.lcpClass,d.posterResponseEnd,d.delayAfterPoster??'n/a',d.styleRecalcMs,d.longTaskMs].join(' | ')+' |\n';
   md+='\nNo changes to images, videos, CSS, site source, DNS or Formspree.\n';
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,md);
 }

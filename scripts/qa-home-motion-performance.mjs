@@ -54,7 +54,24 @@ try{
      });
      await page.waitForTimeout(450);
      const afterGalleryCta=await page.locator('#floatCta').evaluate(el=>el.classList.contains('show'));
-     if(!afterGalleryCta)failures.push(v.name+': floating CTA failed to return after gallery');
+     if(v.width<=700){
+       // Partner roster follows the gallery and has its own inquiry links.
+       // Verify both the protected region and restoration outside it.
+       const partner=await page.locator('#partner-creators').evaluate(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;});
+       if(!partner)failures.push(v.name+': after-gallery checkpoint does not intersect partner roster');
+       if(afterGalleryCta)failures.push(v.name+': floating CTA covers partner roster after gallery');
+       await page.evaluate(()=>{
+         const el=document.getElementById('partner-creators');
+         window.scrollTo(0,window.scrollY+el.getBoundingClientRect().bottom+20);
+       });
+       await page.waitForTimeout(450);
+       const restored=await page.evaluate(()=>{
+         const partner=document.getElementById('partner-creators').getBoundingClientRect();
+         const flow=document.getElementById('content-flow').getBoundingClientRect();
+         return {partnerOutside:partner.bottom<=0,flowVisible:flow.top<innerHeight&&flow.bottom>0,shown:document.getElementById('floatCta').classList.contains('show')};
+       });
+       if(!restored.partnerOutside||!restored.flowVisible||!restored.shown)failures.push(v.name+': floating CTA failed to return after partner roster '+JSON.stringify(restored));
+     }else if(!afterGalleryCta)failures.push(v.name+': desktop floating CTA failed to return after gallery');
      const strips=page.locator('[data-loop-strip]');
      if(await strips.count()!==3)throw Error('Expected three moving rails, got '+await strips.count());
      const before=await page.locator('.loop-clone').count();

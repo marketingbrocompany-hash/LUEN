@@ -44,7 +44,7 @@ for(const engine of [chromium,webkit]){
       viewport:window.innerWidth,documentWidth:document.documentElement.scrollWidth,
       section:r(section),header:section.querySelector('h2')?.textContent?.trim(),
       intro:section.querySelector('.luen-services-editorial-intro')?.textContent?.trim(),
-      cards:a,links:[...section.querySelectorAll('.luen-service-help a')].map(x=>x.getAttribute('href')),
+      cards:a,links:[...section.querySelectorAll('a[href]')].map(x=>x.getAttribute('href')),catalogLinks:[...section.querySelectorAll('.luen-service-catalog-links a')].map(e=>({href:e.getAttribute('href'),height:r(e)?.height,rect:r(e)})),
       singleCTA:(()=>{const e=section.querySelector('.luen-service-unified-cta');const arrow=e?.querySelector('span');return {visible:!!e?.getClientRects().length,href:e?.getAttribute('href'),label:e?.textContent?.trim(),height:r(e)?.height,rect:r(e),background:e?getComputedStyle(e).backgroundColor:null,arrowColor:arrow?getComputedStyle(arrow).color:null};})(),
       floatingCTAInSection:document.getElementById('floatCta')?.classList.contains('show'),
       media:section.querySelectorAll('img,picture,video,iframe,canvas').length,
@@ -59,9 +59,9 @@ for(const engine of [chromium,webkit]){
     if(sample.cards.length!==3||sample.media!==0)errors.push(label+' missing 3 cards or found media');
     if(sample.header!=='SERVICES'||!sample.intro||!sample.why||!sample.archive)
       errors.push(label+' section structure missing');
-    const expected=['YouTube','Instagram','TikTok'];
-    const formats=[['롱폼','PPL','브랜디드','쇼츠'],['피드','릴스'],['단편 숏폼','시리즈형 숏폼']];
-    const messages=['브랜드의 이야기를 깊게.','다양한 시선으로 넓게.','하나의 이야기로 이어가다.'];
+    const expected=['YouTube','Instagram','확장 플랫폼'];
+    const formats=[['PPL','브랜디드'],['피드','릴스'],['TikTok','X','Threads','Ameba Blog']];
+    const messages=['브랜드의 이야기를 깊게.','다양한 시선으로 넓게.','목표에 맞춰 채널을 확장하다.'];
     for(const [i,c] of sample.cards.entries()){
      if(c.title!==expected[i]||c.cardLinkCount!==0||c.imgs)
        errors.push(label+' card '+i+' missing title, contains unwanted CTA or contains media');
@@ -70,16 +70,21 @@ for(const engine of [chromium,webkit]){
        errors.push(label+' card '+i+' text structure should be title + tagline + one formats row: '+JSON.stringify({message:c.message,formats:c.details,duplicateCount:c.redundantLabels}));
      if(c.formatsScrollWidth>c.formatsClientWidth+3||c.formatRect?.right>c.rect?.right-8)
        errors.push(label+' card '+i+' formats overflow: '+JSON.stringify({scroll:c.formatsScrollWidth,box:c.formatsClientWidth,right:c.formatRect?.right,cardRight:c.rect?.right}));
-     if(c.headingSize<35 || c.headingSize<2.2*c.descriptionSize || c.descriptionSize<=c.formatsSize)
-       errors.push(label+' card '+i+' typography hierarchy not visible: '+JSON.stringify({h:c.headingSize,message:c.descriptionSize,formats:c.formatsSize}));
+     const minHeading=width<=767?32:33;
+     const maxHeading=width<=767?38:43;
+     if(c.headingSize<minHeading || c.headingSize>maxHeading || c.headingSize<2.1*c.descriptionSize || c.descriptionSize<=c.formatsSize)
+       errors.push(label+' card '+i+' editorial hierarchy outside approved range: '+JSON.stringify({h:c.headingSize,message:c.descriptionSize,formats:c.formatsSize}));
+     if(width>=360 && width<=767 && c.height>195)
+       errors.push(label+' mobile service card exceeds restrained height 195px: '+c.height);
      if(c.formatsSize<11.5||c.descriptionSize<14)
        errors.push(label+' card '+i+' text too small: '+JSON.stringify({formats:c.formatsSize,message:c.descriptionSize}));
      if(c.rect?.right>width+2||c.rect?.x < -2)errors.push(label+' card '+i+' out of viewport');
      const maxHeight=width>1020?390:width>767?315:330;
      if(c.height>maxHeight)errors.push(label+' card '+i+' too tall '+c.height+' > '+maxHeight);
     }
-    if(sample.links.length!==1||sample.links[0]!=='/contact/'||!sample.singleCTA.visible||sample.singleCTA.height<42||!sample.singleCTA.label.includes('프로젝트 상담하기'))
-      errors.push(label+' expected one accessible project CTA: '+JSON.stringify({links:sample.links,cta:sample.singleCTA}));
+    if(sample.links.length!==1||sample.links[0]!=='/services/'||!sample.singleCTA.visible||sample.singleCTA.height<43.5||!sample.singleCTA.label.includes('전체 서비스 보기'))
+      errors.push(label+' expected one accessible services gateway: '+JSON.stringify({links:sample.links,cta:sample.singleCTA}));
+    if(sample.catalogLinks.length!==0)errors.push(label+' redundant service shortcuts: '+JSON.stringify(sample.catalogLinks));
     if(sample.singleCTA.rect?.right>width+2)
       errors.push(label+' project CTA extends beyond viewport');
     if(sample.singleCTA.arrowColor!=='rgb(255, 249, 241)' || sample.singleCTA.background!=='rgb(185, 85, 42)')
