@@ -8,6 +8,7 @@ on:
       - 'scripts/qa-home-motion-performance.mjs'
       - 'scripts/qa-contact-flow.mjs'
       - 'scripts/qa-android-mobile-motion.mjs'
+      - 'scripts/qa-herahera-mosaic-release.mjs'
   workflow_dispatch:
 
 permissions:
@@ -55,6 +56,25 @@ jobs:
         run: node scripts/qa-android-mobile-motion.mjs
       - name: Check production inquiry UI with intercepted Formspree responses
         run: node scripts/qa-contact-flow.mjs
+      - name: Verify approved public gallery bytes without retaining media
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          const origin=process.env.LUEN_QA_URL;
+          assert.equal(origin,'https://luenkorea.com');
+          const paths=[1,2,3,4].map(i=>'assets/images/cases/herahera-visitor-0'+i+'.webp');
+          for(const [i,path] of paths.entries()){
+            const response=await fetch(origin+'/'+path,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(20000)});
+            assert.equal(response.status,200,'Gallery '+(i+1)+' HTTP');
+            assert.equal(sha(Buffer.from(await response.arrayBuffer())),sha(fs.readFileSync(path)),'Gallery '+(i+1)+' release hash');
+          }
+          console.log('LUEN_PUBLIC_MOSAIC_BYTES '+JSON.stringify({checked:paths.length,matched:paths.length,mediaRetained:false}));
+          JS
+      - name: Reuse current gallery browser regression (no photo screenshots)
+        run: node scripts/qa-herahera-mosaic-release.mjs
       - name: Save only numerical and synthetic smoke results
         if: always()
         uses: actions/upload-artifact@v4
