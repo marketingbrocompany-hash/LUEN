@@ -1,0 +1,84 @@
+/* ABOUT — cohesive company story and independent closing founder letter. */
+.luen-about-editorial{--about-ink:#302820;--about-text:#51483f;--about-accent:#8b5238;--about-rule:#d8cbbb;--about-paper:#f6f1e9;word-break:keep-all;overflow-wrap:break-word}
+.luen-about-editorial h1,.luen-about-editorial h2{color:var(--about-ink);font-family:var(--luen-type-display);font-weight:680;letter-spacing:-.05em;line-height:1.28;margin:0}
+.luen-about-editorial h1{font-size:clamp(34px,4.6vw,60px)}
+.luen-about-editorial h2{font-size:clamp(27px,3vw,41px)}
+.luen-about-editorial .about-editorial-kicker{margin:0 0 14px;color:var(--about-accent);font:700 12px/1.5 var(--luen-type-ui);letter-spacing:.1em}
+.luen-about-editorial .about-editorial-hero{padding:clamp(44px,5vw,76px) 0 clamp(36px,4vw,64px)}
+.luen-about-editorial .about-editorial-intro{max-width:980px;text-align:center}
+.luen-about-editorial .about-intro-statement{max-width:710px;margin:23px auto 0}
+.luen-about-editorial .about-intro-statement p,.luen-about-editorial .about-identity-copy p,.luen-about-editorial .about-approach-header>p:not(.about-editorial-kicker),.luen-about-editorial .about-relationship-copy>p:not(.about-editorial-kicker){color:var(--about-text);font-size:clamp(16px,1.3vw,18px);line-height:1.85;margin:0 0 14px}
+.luen-about-editorial .about-intro-statement strong{font-weight:650}
+.luen-about-editorial .about-brand-line{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,26px);margin:30px auto 0;max-width:620px;color:#705b4a;font-size:11px;letter-spacing:.12em}
+.luen-about-editorial .about-brand-line>span:first-child,.luen-about-editorial .about-brand-line>span:last-child{flex:0 0 58px;min-width:0;text-align:center;white-space:nowrap}
+.luen-about-editorial .about-brand-rule{height:1px;flex:1;min-width:0;background:var(--about-rule)}
+/* Keep the official wordmark and dot, but optically balance the enlarged About lockup. */
+.luen-about-editorial .about-brand-logo{--about-logo-size:clamp(32px,4.2vw,56px);gap:calc(var(--about-logo-size) * 5.5 / 22);flex-shrink:0;margin-inline-start:calc(var(--about-logo-size) * .62)}
+.luen-about-editorial .about-brand-logo .logo-word{font-size:var(--about-logo-size);color:#2A2521;margin-inline-end:-.1em}
+.luen-about-editorial .about-brand-logo .logo-signal{width:calc(var(--about-logo-size) * 6 / 22);height:calc(var(--about-logo-size) * 6 / 22);background:#D56F40;box-shadow:none;transform:translateY(calc(var(--about-logo-size) * -5 / 22));flex-shrink:0}
+.luen-about-editorial .about-editorial-section{padding:clamp(40px,5vw,76px) 0;scroll-margin-top:96px}
+.luen-about-editorial .about-editorial-identity .container,.luen-about-editorial .about-editorial-belief .container,.luen-about-editorial .about-editorial-moments .container{max-width:1120px}
+.luen-about-editorial .about-identity-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,64px);border-top:1px solid var(--about-rule);padding-top:34px;align-items:start}
+.luen-about-editorial .about-identity-copy p.about-purpose-line{font-weight:680;color:var(--about-ink);margin-bottom:0}
+.luen-about-editorial .about-editorial-belief{background:var(--about-paper)}
+.luen-about-editorial .about-approach-header{max-width:750px;margin-bottom:20px}
+.luen-about-editorial .about-approach-header>p:not(.about-editorial-kicker){margin-top:16px}
+.luen-about-editorial .about-belief-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);gap:clamp(24px,5vw,76px);align-items:center}
+.luen-about-editorial .about-intersection{margin:0;min-width:0;max-width:480px;justify-self:center;width:100%}
+.luen-about-editorial .about-intersection-svg{display:block;width:100%;height:auto;max-height:370px;overflow:visible}
+.luen-about-editorial .about-intersection figcaption{font-size:14px;line-height:1.6;text-align:center;color:#695849;margin-top:8px}
+.luen-about-editorial .about-approach-list{margin:0;padding:0}
+.luen-about-editorial .about-approach-list>div{border-top:1px solid var(--about-rule);padding:17px 0}
+.luen-about-editorial .about-approach-list>div:last-child{border-bottom:1px solid var(--about-rule)}
+.luen-about-editorial .about-approach-list dt{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin:0 0 7px;color:var(--about-accent);font-size:11px;font-weight:700;letter-spacing:.09em}
+.luen-about-editorial .about-approach-list dt strong{color:var(--about-ink);font-size:19px;letter-spacing:-.025em;font-weight:680}
+.luen-about-editorial .about-approach-list dd{margin:0;color:var(--about-text);font-size:16px;line-height:1.75}
+.luen-about-editorial .about-relationship-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:clamp(24px,5vw,72px);align-items:center}
+.luen-about-editorial .about-relationship-copy h2{margin-bottom:18px}
+.luen-about-editorial .about-editorial-photo{margin:0;min-width:0;width:100%;max-width:280px;justify-self:end}
+.luen-about-editorial .about-editorial-photo img{display:block;width:100%;height:auto;object-fit:contain}
+.luen-about-editorial .about-editorial-photo figcaption{font-size:13px;line-height:1.6;margin:9px 0 0;color:#6b5e51}
+.luen-about-editorial .about-context-links a:focus-visible,.luen-about-editorial .about-context-link:focus-visible{outline:2px solid var(--about-accent);outline-offset:4px}
+.luen-about-editorial .about-identity-copy p.about-context-links{margin:12px 0 0;font-size:14px;line-height:1.6}
+.luen-about-editorial .about-context-links a,.luen-about-editorial .about-context-link{color:var(--about-accent);text-decoration:underline;text-underline-offset:3px}
+.luen-about-editorial .about-context-links a{display:inline-flex;align-items:center;min-height:44px}
+.luen-about-editorial .about-context-link{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+.luen-about-editorial .about-editorial-moments,.luen-about-editorial .about-editorial-letter{background:var(--luen-canvas)}
+.luen-about-editorial .about-editorial-moments{padding-bottom:22px}
+.luen-about-editorial .about-letter-layout{max-width:780px;margin-inline:auto}
+.luen-about-editorial .about-relationship-copy>p.about-relationship-closing{margin-bottom:0}
+.luen-about-editorial .about-editorial-letter{border:0;padding:20px 0 clamp(44px,6vw,88px)}
+.luen-about-editorial .about-letter-layout{display:block}
+.luen-about-editorial .about-letter-header{padding:0;margin-bottom:24px}
+.luen-about-editorial .about-letter-header::before{content:"";display:block;width:40px;height:1px;background:var(--about-rule);margin-bottom:18px}
+.luen-about-editorial .about-letter-header h2{font-size:clamp(27px,2.65vw,36px);line-height:1.4;letter-spacing:-.04em}
+.luen-about-editorial .about-editorial-subtitle{color:#6b5e51;font-size:15px;line-height:1.8;margin:0 0 14px}
+.luen-about-editorial .about-letter-body{min-width:0;max-width:100%;color:var(--about-text)}
+.luen-about-editorial .about-letter-body>p{margin:0 0 18px;font-size:clamp(16px,1.3vw,18px);line-height:1.95}
+.luen-about-editorial .about-letter-body>p.about-letter-emphasis{color:var(--about-ink);font-weight:690}
+.luen-about-editorial .about-letter-body>p:nth-last-of-type(3){margin-top:32px}
+.luen-about-editorial .about-letter-body>p:nth-last-of-type(2){font-size:clamp(19px,1.65vw,23px);line-height:1.65;letter-spacing:-.025em}
+.luen-about-editorial .about-letter-signature{display:flex;flex-direction:column;align-items:flex-end;gap:5px;border-top:1px solid var(--about-rule);margin-top:30px;padding-top:20px;color:var(--about-ink)}
+.luen-about-editorial .about-letter-signature span{font-size:13px;color:#6b5e51}
+.luen-about-editorial .about-letter-signature strong{font-size:22px;letter-spacing:.04em}
+.luen-about-page #floatCta{display:none!important}
+@media(max-width:820px){
+ .luen-about-editorial .about-identity-layout,.luen-about-editorial .about-belief-layout,.luen-about-editorial .about-relationship-layout{grid-template-columns:minmax(0,1fr);gap:20px}
+ .luen-about-editorial .about-editorial-hero{padding:38px 0 24px}
+ .luen-about-editorial .about-editorial-section{padding:34px 0}
+ .luen-about-editorial h1{font-size:clamp(30px,6vw,45px)}
+ .luen-about-editorial h2{font-size:clamp(26px,5.5vw,36px)}
+ .luen-about-editorial .about-intro-statement{margin-top:18px}
+ .luen-about-editorial .about-brand-line{margin-top:20px;font-size:10px}
+ .luen-about-editorial .about-brand-line>span:first-child,.luen-about-editorial .about-brand-line>span:last-child{flex-basis:56px}
+ .luen-about-editorial .about-identity-layout{padding-top:24px}
+ .luen-about-editorial .about-approach-header{margin-bottom:16px}
+ .luen-about-editorial .about-intersection{max-width:380px}
+ .luen-about-editorial .about-editorial-photo{justify-self:center;max-width:250px}
+ .luen-about-editorial .about-editorial-moments{padding-bottom:18px}
+ .luen-about-editorial .about-editorial-letter{padding-top:18px}
+ .luen-about-editorial .about-letter-header{margin-bottom:20px}
+ .luen-about-editorial .about-letter-header h2{font-size:clamp(25px,5.4vw,32px)}
+ .luen-about-editorial .about-letter-body>p{font-size:16px;line-height:1.85;margin-bottom:16px}
+}
+@media(max-width:360px){.luen-about-editorial .about-brand-line{gap:5px}.luen-about-editorial h1{font-size:28px}.luen-about-editorial h2{font-size:25px}.luen-about-editorial .about-letter-body>p{font-size:15px}}

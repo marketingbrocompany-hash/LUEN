@@ -22,10 +22,27 @@ jobs:
     steps:
       - name: Check out QA scripts only (do not deploy)
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Confirm live homepage matches approved release before smoke tests
+        env:
+          LUEN_BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const response=await fetch('https://luenkorea.com/',{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(20000)});
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          assert.equal(response.status,200);
+          assert.equal(sha(Buffer.from(await response.arrayBuffer())),sha(fs.readFileSync('index.html')));
+          console.log('LUEN_LIVE_SMOKE_RELEASE_MATCH '+process.env.LUEN_BASE_SHA);
+          JS
       - name: Install browser runner
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
@@ -38,11 +55,11 @@ jobs:
         run: node scripts/qa-android-mobile-motion.mjs
       - name: Check production inquiry UI with intercepted Formspree responses
         run: node scripts/qa-contact-flow.mjs
-      - name: Save synthetic-only QA screenshots
+      - name: Save only numerical and synthetic smoke results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: luen-production-mobile-contact-smoke
-          path: qa-screenshots/
+          path: qa-screenshots/**/*.json
           retention-days: 7
           if-no-files-found: warn

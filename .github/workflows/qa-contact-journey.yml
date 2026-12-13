@@ -1,0 +1,47 @@
+name: LUEN Contact journey QA (mocked only)
+on:
+  pull_request:
+    branches: [main, design/instagram-detail-20261210, release/services-inquiry-20261210]
+    paths:
+      - 'index.html'
+      - 'contact/**'
+      - 'services/instagram-influencer-marketing/**'
+      - 'privacy.html'
+      - 'assets/css/contact-journey.css'
+      - 'assets/js/site.js'
+      - 'assets/js/site-core.js'
+      - 'scripts/qa-contact-flow.mjs'
+      - '.github/workflows/qa-contact-journey.yml'
+permissions:
+  contents: read
+jobs:
+  contact-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-site.mjs
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/luen-contact-journey.log 2>&1 &
+          for i in {1..25}; do
+            curl -fsS -o /dev/null http://127.0.0.1:4173/contact/ && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Verify mock submissions, service choices and responsive form
+        env:
+          LUEN_QA_URL: http://127.0.0.1:4173
+        run: node scripts/qa-contact-flow.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: luen-contact-journey
+          path: qa-screenshots/launch-forms/
+          retention-days: 10
+          if-no-files-found: warn
