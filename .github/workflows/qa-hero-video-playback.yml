@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/qa-hero-three-videos.mjs'
       - 'scripts/qa-hero-metadata-responsive.mjs'
+      - 'scripts/qa-hero-poster-resilience.mjs'
       - 'assets/css/luen-motion-hero.css'
       - 'assets/js/luen-motion-hero.js'
       - 'index.html'
@@ -56,6 +57,10 @@ jobs:
         env:
           LUEN_QA_URL: http://127.0.0.1:4173
         run: node scripts/qa-hero-metadata-responsive.mjs
+      - name: Verify poster failure recovery in Chromium and WebKit
+        env:
+          LUEN_QA_URL: http://127.0.0.1:4173
+        run: node scripts/qa-hero-poster-resilience.mjs
       - name: Archive video diagnosis
         if: always()
         uses: actions/upload-artifact@v4
