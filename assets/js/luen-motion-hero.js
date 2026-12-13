@@ -21,6 +21,26 @@
   const brand=status?.querySelector('[data-motion-brand]');
   const rotationDuration=960;
   const video=cards.map(card=>card.querySelector('video'));
+  // Retry only a failed poster; leave normal loading priorities unchanged.
+  cards.forEach(card=>{
+    const img=card.querySelector('.luen-motion-media img');
+    if(!img)return;
+    let retried=false;
+    const loaded=()=>card.classList.remove('is-poster-unavailable');
+    const failed=()=>{
+      if(!img.complete||img.naturalWidth>0)return;
+      card.classList.add('is-poster-unavailable');
+      if(retried)return;
+      retried=true;
+      img.dataset.posterRetry='1';
+      const url=new URL(img.getAttribute('src'),document.baseURI);
+      url.searchParams.set('luen_retry','1');
+      img.src=url.href;
+    };
+    img.addEventListener('load',loaded);
+    img.addEventListener('error',failed);
+    if(img.complete&&img.naturalWidth===0)failed();
+  });
   let current=0,paused=!automaticMotion,visible=true,rotating=false,destroyed=false;
   let activeAnimations=[];
   let playbackRecoveryTimer=null;

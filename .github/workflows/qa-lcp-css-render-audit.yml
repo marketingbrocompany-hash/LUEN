@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/qa-lcp-css-render-audit.mjs'
+      - 'scripts/qa-css-redundancy-inventory.mjs'
       - '.github/workflows/qa-lcp-css-render-audit.yml'
   workflow_dispatch:
 permissions:
@@ -28,11 +29,21 @@ jobs:
           node scripts/check-site.mjs
           node --check scripts/qa-lcp-css-render-audit.mjs
           git diff --exit-code "$LUEN_MAIN_SHA" HEAD -- index.html assets
+      - name: Inspect CSS duplication without changing source
+        run: |
+          npm install --no-save --no-package-lock postcss@8.5.31
+          node scripts/qa-css-redundancy-inventory.mjs
+      - name: Verify public release bytes against exact current main
+        env:
+          LUEN_EXPECTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: node scripts/qa-css-redundancy-inventory.mjs --verify-public
       - name: Install Chromium browser without production deployment
+        if: github.event_name == 'workflow_dispatch'
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Serve exact PR candidate at localhost only
+        if: github.event_name == 'workflow_dispatch'
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/luen-css-audit.log 2>&1 &
           for n in {1..20}; do
@@ -41,6 +52,7 @@ jobs:
           done
           exit 1
       - name: Measure hero text and poster LCP, render-blocking resources, fonts and CSS use
+        if: github.event_name == 'workflow_dispatch'
         env:
           LUEN_MAIN_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: node scripts/qa-lcp-css-render-audit.mjs
@@ -49,6 +61,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: luen-lcp-css-render-diagnostic
-          path: qa-screenshots/lcp-critical-css/audit.json
+          path: |
+            qa-screenshots/lcp-critical-css/audit.json
+            qa-screenshots/css-redundancy-inventory.json
+            qa-screenshots/public-release-verification.json
           retention-days: 14
           if-no-files-found: warn
