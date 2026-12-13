@@ -29,10 +29,10 @@ jobs:
           node-version: '22'
       - name: Install Chrome Lighthouse and check existing benchmark
         run: |
-          npm install --no-save --no-package-lock lighthouse@12 playwright@1.56.1 postcss@8.5.31
-          npx playwright install --with-deps chromium webkit
+          npm install --no-save --no-package-lock lighthouse@12 playwright@1.56.1
+          npx playwright install --with-deps chromium
           node --check scripts/qa-lighthouse-compare.mjs
-      - name: Prepare lossless staged CSS from identical production snapshot
+      - name: Prepare isolated case-image priority pilot from exact main
         if: github.event.pull_request.head.ref == 'perf/home-lcp-20261211'
         env:
           EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
@@ -43,24 +43,24 @@ jobs:
           cmp index.html lh-baseline/index.html
           mkdir -p _site
           git -C lh-baseline archive HEAD | tar -x -C _site
-          cmp assets/css/site.css _site/assets/css/site.css
-          cmp assets/css/luen-v3.css _site/assets/css/luen-v3.css
-          node scripts/build-css-staged-lossless.mjs --stage _site
-          git diff --exit-code -- index.html assets/css/site.css assets/css/luen-v3.css
-          test -s qa-screenshots/css-lossless-staging-report.json
-          python3 -m http.server 4273 --directory lh-baseline --bind 127.0.0.1 >/tmp/luen-css-source.log 2>&1 &
-          python3 -m http.server 4274 --directory _site --bind 127.0.0.1 >/tmp/luen-css-stage.log 2>&1 &
-          for p in 4273 4274; do
-            for n in {1..20}; do
-              if curl -fsS -o /dev/null "http://127.0.0.1:$p/"; then break; fi
-              sleep 1
-            done
-            curl -fsS -o /dev/null "http://127.0.0.1:$p/assets/css/site.css"
-            curl -fsS -o /dev/null "http://127.0.0.1:$p/assets/css/luen-v3.css"
-          done
-      - name: Verify staged CSS browser equivalence
-        if: github.event.pull_request.head.ref == 'perf/home-lcp-20261211'
-        run: node scripts/qa-staged-css-browser.mjs
+          python3 - <<'PY'
+          import pathlib, re
+          p=pathlib.Path('_site/index.html')
+          source=p.read_text(encoding='utf-8')
+          start=source.index('<section class="case-studies luen-case-index"')
+          end=source.index('</section>', start)
+          segment=source[start:end]
+          tags=re.findall(r'<img\b[^>]*>',segment)
+          assert len(tags)==4
+          assert all('loading="lazy"' in t and 'fetchpriority=' not in t for t in tags)
+          changed=segment.replace('loading="lazy"', 'loading="lazy" fetchpriority="low"')
+          assert changed.count('fetchpriority="low"')==4
+          candidate=source[:start]+changed+source[end:]
+          assert candidate.replace('loading="lazy" fetchpriority="low"','loading="lazy"',4)==source
+          p.write_text(candidate,encoding='utf-8')
+          print('LUEN_CASE_PRIORITY_STAGE: four existing lazy case images only; original sources unchanged')
+          PY
+          git diff --exit-code -- index.html assets
       - name: Serve both exact sites locally, never deploy
         shell: bash
         env:
@@ -82,7 +82,7 @@ jobs:
           LUEN_LH_ROUTE: ${{ matrix.route }}
           LUEN_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           LUEN_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
-          LUEN_LH_STAGED_CSS: ${{ github.event.pull_request.head.ref == 'perf/home-lcp-20261211' && '1' || '0' }}
+          LUEN_LH_CASE_PRIORITY: ${{ github.event.pull_request.head.ref == 'perf/home-lcp-20261211' && '1' || '0' }}
         run: node scripts/qa-lighthouse-compare.mjs
       - name: Retain A/B simulated Lighthouse reports
         if: always()
@@ -91,7 +91,5 @@ jobs:
           name: luen-final-release-ab-${{ matrix.name }}
           path: |
             qa-screenshots/lighthouse-compare/
-            qa-screenshots/css-lossless-staging-report.json
-            qa-screenshots/css-staged-browser-qa.json
           retention-days: 10
           if-no-files-found: warn

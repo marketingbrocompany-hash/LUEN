@@ -71,7 +71,7 @@ for(const device of ['mobile','desktop']){
   summary.push(row);
 }
 const report={route,baseSha:process.env.LUEN_BASE_SHA,candidateSha:process.env.LUEN_CANDIDATE_SHA,
-  note:'Same GitHub runner, local HTTP, simulated Lighthouse throttling. Not real-user INP.',stagedCss:process.env.LUEN_LH_STAGED_CSS==='1',summary,runs,errors};
+  note:'Same GitHub runner, local HTTP, simulated Lighthouse throttling. Not real-user INP.',stagedCss:process.env.LUEN_LH_STAGED_CSS==='1',casePriority:process.env.LUEN_LH_CASE_PRIORITY==='1',summary,runs,errors};
 fs.writeFileSync(path.join(dir,'summary.json'),JSON.stringify(report,null,2));
 fs.writeFileSync(path.join(dir,'diagnostics.json'),JSON.stringify({route,baseSha:report.baseSha,candidateSha:report.candidateSha,note:'Lighthouse audit details; unused CSS is an initial-load estimate and does not establish safe deletion.',samples:diagnostics},null,2));
 for(const d of diagnostics.filter(x=>x.device==='mobile')){
