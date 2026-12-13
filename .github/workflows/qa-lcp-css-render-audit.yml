@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/qa-lcp-css-render-audit.mjs'
       - 'scripts/qa-css-redundancy-inventory.mjs'
+      - 'scripts/qa-home-service-catalog-scope.mjs'
       - '.github/workflows/qa-lcp-css-render-audit.yml'
   workflow_dispatch:
 permissions:
@@ -37,13 +38,11 @@ jobs:
         env:
           LUEN_EXPECTED_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
         run: node scripts/qa-css-redundancy-inventory.mjs --verify-public
-      - name: Install Chromium browser without production deployment
-        if: github.event_name == 'workflow_dispatch'
+      - name: Install browsers without production deployment
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Serve exact PR candidate at localhost only
-        if: github.event_name == 'workflow_dispatch'
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/luen-css-audit.log 2>&1 &
           for n in {1..20}; do
@@ -51,6 +50,8 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Check homepage stylesheet scope and browser equivalence
+        run: node scripts/qa-home-service-catalog-scope.mjs
       - name: Measure hero text and poster LCP, render-blocking resources, fonts and CSS use
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -65,5 +66,6 @@ jobs:
             qa-screenshots/lcp-critical-css/audit.json
             qa-screenshots/css-redundancy-inventory.json
             qa-screenshots/public-release-verification.json
+            qa-screenshots/home-service-catalog-scope.json
           retention-days: 14
           if-no-files-found: warn
