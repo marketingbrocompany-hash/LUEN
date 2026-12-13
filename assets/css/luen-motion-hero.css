@@ -66,18 +66,6 @@ html body main#top>.hero .luen-motion-media video{
  object-fit:cover;object-position:center;
 }
 html body main#top>.hero .luen-motion-media img{z-index:1;opacity:1}
-/* No missing-image icon, even if a transient Pages/CDN request fails twice. */
-html body main#top>.hero .luen-motion-card.is-poster-failed .luen-motion-media img{
- visibility:hidden;
-}
-html body main#top>.hero .luen-motion-card.is-poster-failed .luen-motion-media::after{
- content:attr(data-poster-label);
- position:absolute;inset:0;z-index:1;
- display:grid;place-items:center;text-align:center;padding:12px;
- background:linear-gradient(155deg,#66544a,#43342e);
- color:#f2e5d8;font:700 clamp(9px,1.15vw,12px)/1.4 "Inter",sans-serif;
- letter-spacing:.1em;
-}
 html body main#top>.hero .luen-motion-media video{z-index:2;opacity:0;pointer-events:none}
 html body main#top>.hero .luen-motion-card:nth-child(2) .luen-motion-media{background:linear-gradient(145deg,#4c4039,#292321)}
 html body main#top>.hero .luen-motion-card:nth-child(2) .luen-motion-media img,
@@ -86,6 +74,14 @@ html body main#top>.hero .luen-motion-card:nth-child(2) .luen-motion-media video
 }
 html body main#top>.hero .luen-motion-card.is-playing .luen-motion-media video{opacity:1}
 html body main#top>.hero .luen-motion-card.is-playing .luen-motion-media img{opacity:0}
+/* Only failed posters display a label; playing video remains unobstructed. */
+html body main#top>.hero .luen-motion-card.is-poster-unavailable .luen-motion-media img{visibility:hidden}
+html body main#top>.hero .luen-motion-card.is-poster-unavailable:not(.is-playing) .luen-motion-media::after{
+ content:attr(data-poster-label);position:absolute;inset:0;z-index:1;
+ display:grid;place-items:center;padding:8px;color:#fff;
+ font-size:clamp(9px,1.2vw,14px);font-weight:650;line-height:1.3;text-align:center;
+ pointer-events:none;
+}
 html body main#top>.hero .luen-motion-active-dot{
  position:absolute;z-index:3;right:12px;top:12px;width:7px;height:7px;
  border-radius:50%;background:#F8F2E8;opacity:0;

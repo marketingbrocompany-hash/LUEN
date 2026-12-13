@@ -1,7 +1,7 @@
 name: LUEN SERVICES editorial typography QA (no deploy)
 on:
   pull_request:
-    branches: [main]
+    branches: [main, release/services-inquiry-20261210]
     paths:
       - 'index.html'
       - 'assets/css/services-editorial.css'

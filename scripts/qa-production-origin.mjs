@@ -2,6 +2,8 @@
 // No provider credentials, DNS changes, form submissions, or deployments.
 // Run with Node.js 22+; intended for manual execution or a targeted PR check.
 import { promises as dns } from 'node:dns';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const apex='luenkorea.com';
 const www='www.luenkorea.com';
@@ -54,6 +56,47 @@ if(wwwResponse){
   if(![301,302,307,308].includes(wwwResponse.status)||dest?.hostname!==apex||dest?.protocol!=='https:')
     errors.push('www must redirect to canonical https://luenkorea.com');
 }
-const result={checks:5,passed:errors.length===0,errors,warnings,observed:details};
+// Compare actual public asset references and raw sitemap metadata against the
+// checked-out release, rather than trusting a separate host's build status.
+const origin='https://'+apex;
+const fetchPublic=async url=>{
+  const u=new URL(url,origin);
+  if(u.origin!==origin)throw Error('Unexpected public origin');
+  const r=await fetch(u,{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(timeout),headers:{'User-Agent':'LUEN-DNS-ORIGIN-QA/1.1','Cache-Control':'no-cache'}});
+  if(!r.ok||new URL(r.url).origin!==origin)throw Error('Unexpected public response '+r.status+' for '+u.pathname);
+  return r.text();
+};
+const local=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const hash=s=>createHash('sha256').update(s,'utf8').digest('hex');
+const sitemapEntries=xml=>{
+  const entries=[...xml.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/g)].map(m=>({
+    loc:m[1].match(/<loc>([^<]+)<\/loc>/)?.[1]?.trim(),
+    lastmod:m[1].match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]?.trim()
+  }));
+  if(!entries.length||entries.some(x=>!x.loc||!/^\d{4}-\d{2}-\d{2}$/.test(x.lastmod||'')||new URL(x.loc).origin!==origin)||new Set(entries.map(x=>x.loc)).size!==entries.length)throw Error('Invalid sitemap URL or lastmod');
+  return Object.fromEntries(entries.sort((a,b)=>a.loc.localeCompare(b.loc)).map(x=>[x.loc,x.lastmod]));
+};
+const sitemap=await inspect('sitemapParity',async()=>{
+  const expected=sitemapEntries(local('sitemap.xml'));
+  const actual=sitemapEntries(await fetchPublic('/sitemap.xml'));
+  const mismatched=[...new Set([...Object.keys(expected),...Object.keys(actual)])].filter(u=>expected[u]!==actual[u]).map(u=>({url:u,expected:expected[u]||null,actual:actual[u]||null}));
+  if(mismatched.length)errors.push('Public sitemap URL/lastmod differs from checked-out release');
+  return {expectedCount:Object.keys(expected).length,actualCount:Object.keys(actual).length,mismatched};
+});
+for(const [label,route] of [['home','/'],['instagram','/services/instagram-influencer-marketing/']]){
+  await inspect(label+'ScriptParity',async()=>{
+    const html=await fetchPublic(route);
+    const refs=[...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(m=>new URL(m[1],origin+route)).filter(u=>u.origin===origin&&/^\/assets\/js\/site(?:-core)?\.js$/.test(u.pathname));
+    if(refs.length!==2||new Set(refs.map(u=>u.pathname)).size!==2)throw Error('Expected both shared scripts on '+route);
+    const files=await Promise.all(refs.map(async u=>{
+      const expected=hash(local(u.pathname.slice(1))),actual=hash(await fetchPublic(u.href));
+      if(expected!==actual)errors.push('Public script differs from release: '+u.pathname+' on '+route);
+      return {path:u.pathname,version:u.search,expected,actual,match:expected===actual};
+    }));
+    return {route,files};
+  });
+}
+
+const result={checks:8,passed:errors.length===0,errors,warnings,observed:details};
 console.log('LUEN_ORIGIN_QA '+JSON.stringify(result));
 if(errors.length)process.exitCode=1;
