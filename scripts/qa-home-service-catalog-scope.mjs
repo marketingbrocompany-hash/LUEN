@@ -60,25 +60,59 @@ for(const [engine,browserType] of [['chromium',chromium],['webkit',webkit]]){
               });
               return {matches,invalid,rows,sheet:!!sheet,overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
             });
-            return {label,matches:data.matches,invalid:data.invalid,count:data.rows.length,hash:hash(data.rows),sheet:data.sheet,overflow:data.overflow};
+            return {label,matches:data.matches,invalid:data.invalid,count:data.rows.length,hash:hash(data.rows),sheet:data.sheet,overflow:data.overflow,rows:data.rows};
           };
-          const snapshots=[await snapshot('initial')];
+          const sameDocument=[];
+          // Compare the same document and exact interaction state, rather than
+          // treating independent navigation/scroll/animation timing as CSS changes.
+          // Preserve the full computed-style/geometry comparison and restore sheet.
+          const compareState=async label=>{
+            if(variant!=='baseline')return snapshot(label);
+            const before=await snapshot(label);
+            const toggle=disabled=>page.evaluate(value=>{
+              const sheet=[...document.styleSheets].find(s=>s.href?.includes('/service-catalog.css?'));
+              if(!sheet)throw Error('Missing catalog stylesheet');
+              sheet.disabled=value;
+              void document.documentElement.offsetHeight;
+              return sheet.disabled;
+            },disabled);
+            let off,restored;
+            try{
+              assert.equal(await toggle(true),true);
+              off=await snapshot(label+'-disabled');
+            }finally{assert.equal(await toggle(false),false);}
+            restored=await snapshot(label+'-restored');
+            const diff=(a,b)=>{
+              const out=[];
+              for(let i=0;i<Math.max(a.rows.length,b.rows.length);i++){
+                const x=a.rows[i],y=b.rows[i];
+                if(JSON.stringify(x)===JSON.stringify(y))continue;
+                if(out.length>=8)break;
+                out.push({i,tag:x?.tag,cls:x?.cls,rect:[x?.rect,y?.rect],properties:x?.styles?.filter((p,j)=>JSON.stringify(p)!==JSON.stringify(y?.styles?.[j])).slice(0,5)});
+              }
+              return out;
+            };
+            const pass=before.hash===off.hash&&before.hash===restored.hash&&before.count===off.count&&before.count===restored.count;
+            sameDocument.push({label,pass,disabledDiff:diff(before,off),restoredDiff:diff(before,restored)});
+            return before;
+          };
+          const snapshots=[await compareState('initial')];
           await page.locator('#services').scrollIntoViewIfNeeded();
           await page.locator('#services a').first().focus();
           await page.waitForTimeout(300);
-          snapshots.push(await snapshot('services-focus'));
+          snapshots.push(await compareState('services-focus'));
           await page.locator('.faq-q').nth(1).click();
           await page.waitForTimeout(500);
-          snapshots.push(await snapshot('faq-expanded'));
+          snapshots.push(await compareState('faq-expanded'));
           await page.locator('#contactForm input:not([type="hidden"])').first().focus();
           await page.waitForTimeout(300);
-          snapshots.push(await snapshot('contact-focus'));
+          snapshots.push(await compareState('contact-focus'));
           if(width===320||width===390){
             await page.locator('#hamburger').click();
             await page.waitForTimeout(500);
-            snapshots.push(await snapshot('mobile-menu-open'));
+            snapshots.push(await compareState('mobile-menu-open'));
           }
-          states[variant]={snapshots,errors,requests:requests.length};
+          states[variant]={snapshots:snapshots.map(({rows,...rest})=>rest),sameDocument,errors,requests:requests.length};
         }catch(e){failures.push({engine,width,variant,error:String(e.message).slice(0,250)});}
         finally{await context.close();}
       }
@@ -86,14 +120,17 @@ for(const [engine,browserType] of [['chromium',chromium],['webkit',webkit]]){
       if(!a||!b)continue;
       const mismatches=a.snapshots.filter((s,i)=>s.hash!==b.snapshots[i]?.hash||s.count!==b.snapshots[i]?.count).map(s=>s.label);
       const matched=a.snapshots.flatMap(s=>s.matches),invalid=a.snapshots.flatMap(s=>s.invalid);
-      const pass=a.requests===1&&b.requests===0&&a.snapshots.every(s=>s.sheet)&&b.snapshots.every(s=>!s.sheet)&&!matched.length&&!invalid.length&&!mismatches.length&&!a.errors.length&&!b.errors.length&&[...a.snapshots,...b.snapshots].every(s=>s.overflow<=3);
-      results.push({engine,width,pass,states:a.snapshots.length,matched,invalid,mismatches,requests:[a.requests,b.requests],errors:[...a.errors,...b.errors],baseline:a.snapshots,candidate:b.snapshots});
-      if(!pass)failures.push({engine,width,matched,invalid,mismatches,requests:[a.requests,b.requests],errors:[...a.errors,...b.errors]});
+      // Independent-navigation differences remain reported, not waived as proof of
+      // equivalence. Same-document toggle is a separate causal diagnostic gate.
+      const isolationPass=a.sameDocument.length===a.snapshots.length&&a.sameDocument.every(s=>s.pass);
+      const pass=a.requests===1&&b.requests===0&&a.snapshots.every(s=>s.sheet)&&b.snapshots.every(s=>!s.sheet)&&!matched.length&&!invalid.length&&isolationPass&&!a.errors.length&&!b.errors.length&&[...a.snapshots,...b.snapshots].every(s=>s.overflow<=3);
+      results.push({engine,width,pass,states:a.snapshots.length,matched,invalid,mismatches,isolationPass,sameDocument:a.sameDocument,requests:[a.requests,b.requests],errors:[...a.errors,...b.errors],baseline:a.snapshots,candidate:b.snapshots});
+      if(!pass)failures.push({engine,width,matched,invalid,mismatches,isolationPass,sameDocument:a.sameDocument,requests:[a.requests,b.requests],errors:[...a.errors,...b.errors]});
     }
   }finally{await browser.close();}
 }
-const report={scope:'Local, reduced-motion, external fonts blocked; selector matching and computed styles/geometry, not field performance or full visual QA.',results,failures};
+const report={scope:'Local, reduced-motion, external fonts blocked; same-document disable/restore causal comparison plus independent-navigation differences reported separately; not release equivalence, field performance or full visual QA.',results,failures};
 fs.mkdirSync('qa-screenshots',{recursive:true});
 fs.writeFileSync('qa-screenshots/home-service-catalog-scope.json',JSON.stringify(report,null,2));
-console.log('LUEN_HOME_CATALOG_SCOPE '+JSON.stringify({results:results.map(({engine,width,pass,states,matched,invalid,mismatches,requests,errors})=>({engine,width,pass,states,matched,invalid,mismatches,requests,errors})),failures}));
+console.log('LUEN_HOME_CATALOG_SCOPE '+JSON.stringify({results:results.map(({engine,width,pass,states,matched,invalid,mismatches,isolationPass,sameDocument,requests,errors})=>({engine,width,pass,states,matched,invalid,mismatches,isolationPass,sameDocument,requests,errors})),failures}));
 if(results.length!==8||failures.length)process.exitCode=1;
