@@ -11,7 +11,41 @@ const out='qa-screenshots/lcp-critical-css';
 fs.mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
 const tests=[],failures=[];
-const sizes=[];
+// Trace only numerical timings. Do not persist raw browser trace payloads.
+const traceNames=new Set(['ParseHTML','UpdateLayoutTree','RecalculateStyles','Layout','PrePaint','Paint','EvaluateScript','FunctionCall']);
+function summarizeTrace(events,navigationStart,frameId,fcp,lcp){
+  const start=navigationStart*1e6;
+  if(!Number.isFinite(start)||!Number.isFinite(lcp)||lcp<=0)
+    return {error:'Missing navigation/LCP clock'};
+  const main=new Set(events.filter(e=>e.ph==='M'&&e.name==='thread_name'&&e.args?.name==='CrRendererMain').map(e=>e.pid+':'+e.tid));
+  const candidates=events.filter(e=>e.ph==='X'&&traceNames.has(e.name)&&e.dur>0&&e.ts>=start-1000&&e.ts<start+lcp*1000&&main.has(e.pid+':'+e.tid));
+  const frameMatches=candidates.filter(e=>[e.args?.data?.frame,e.args?.beginData?.frame,e.args?.frame].includes(frameId));
+  const matchedThreads=[...new Set(frameMatches.map(e=>e.pid+':'+e.tid))];
+  const candidateThreads=[...new Set(candidates.map(e=>e.pid+':'+e.tid))];
+  const thread=matchedThreads.length===1?matchedThreads[0]:candidateThreads.length===1?candidateThreads[0]:null;
+  if(!thread)return {error:'Renderer main thread missing or ambiguous',candidateCount:candidateThreads.length,frameMatchCount:matchedThreads.length};
+  const selected=candidates.filter(e=>e.pid+':'+e.tid===thread);
+  const phase=(lo,hi)=>{
+    if(!Number.isFinite(lo)||!Number.isFinite(hi)||hi<lo)return null;
+    const low=start+lo*1000,high=start+hi*1000;
+    const groups={};
+    for(const e of selected){
+      const a=Math.max(low,e.ts),b=Math.min(high,e.ts+e.dur);
+      if(b<=a)continue;
+      (groups[e.name]??=[]).push([a,b]);
+    }
+    return Object.fromEntries(Object.entries(groups).map(([name,ranges])=>{
+      ranges.sort((a,b)=>a[0]-b[0]);
+      let total=0,end=-Infinity;
+      for(const [a,b] of ranges){total+=Math.max(0,b-Math.max(a,end));end=Math.max(end,b);}
+      return [name,{count:ranges.length,unionMs:Math.round(total/1000)}];
+    }));
+  };
+  return {renderer:thread,frameMatched:matchedThreads.length===1,
+    beforeFCP:phase(0,fcp),fcpToLCP:phase(fcp,lcp),beforeLCP:phase(0,lcp),
+    slowest:selected.map(e=>({name:e.name,startMs:Math.round((e.ts-start)/1000),durationMs:Math.round(e.dur/1000),preLcpMs:Math.round(Math.max(0,Math.min(e.ts+e.dur,start+lcp*1000)-Math.max(e.ts,start))/1000)})).sort((a,b)=>b.preLcpMs-a.preLcpMs).slice(0,12),
+    note:'Union within each event name; categories overlap and must not be summed. Trace overhead means timings are diagnostic, not a speed comparison.'};
+}
 for(const [device,width] of [['mobile',390],['desktop',1440]]){
   for(let run=1;run<=2;run++){
     const context=await browser.newContext({
@@ -56,6 +90,12 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
         name:e.name,at:e.startTime
       });}).observe({type:'paint',buffered:true});}catch{}
     });
+    const traceEvents=[];
+    cdp.on('Tracing.dataCollected',({value})=>{
+      for(const e of value)if(e.ph==='M'||(e.ph==='X'&&traceNames.has(e.name)))traceEvents.push(e);
+    });
+    const tracingComplete=new Promise(resolve=>cdp.once('Tracing.tracingComplete',resolve));
+    await cdp.send('Tracing.start',{categories:'devtools.timeline,disabled-by-default-devtools.timeline',transferMode:'ReportEvents'});
     await page.coverage.startCSSCoverage({resetOnNavigation:false});
     let status=null,error=null;
     try{
@@ -91,6 +131,12 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
       };
     });
     const measured=await cdp.send('Performance.getMetrics');
+    const frameTree=await cdp.send('Page.getFrameTree');
+    await cdp.send('Tracing.end');
+    await tracingComplete;
+    const navigationStart=measured.metrics.find(m=>m.name==='NavigationStart')?.value;
+    const fcp=report.paints?.find(p=>p.name==='first-contentful-paint')?.at;
+    const trace=summarizeTrace(traceEvents,navigationStart,frameTree.frameTree.frame.id,fcp,report.lcp?.at(-1)?.at);
     const metrics=Object.fromEntries(measured.metrics.filter(m=>[
       'RecalcStyleDuration','LayoutDuration','ScriptDuration','TaskDuration','Nodes','LayoutCount','RecalcStyleCount'
     ].includes(m.name)).map(m=>[m.name,m.value]));
@@ -112,12 +158,13 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
       poster,paints:report.paints,longTasks:report.longTasks.slice(0,30),
       totalLongTaskMs:report.longTasks.reduce((a,b)=>a+b.duration,0),
       nonInputCLS:report.layoutShifts.reduce((a,b)=>a+b.value,0),
-      metrics,cssCoverage:styles,cssResourceTiming:report.css,
+      metrics,trace,cssCoverage:styles,cssResourceTiming:report.css,
       overflow:report.overflow,fontStatus:report.fontStatus,fontEvents:report.fontEvents,heroText:report.heroText,resourceTimeline:report.resourceTimeline,
       failedRequests:networkFailures,assetResponses:responses};
     tests.push(result);
-    if(error||status!==200||!report.poster||!last||!report.heroText||report.overflow>2)
-      failures.push({device,run,error,status,poster:!!report.poster,overflow:report.overflow});
+    if(error||status!==200||!report.poster||!last||!report.heroText||report.overflow>2||trace.error||!trace.beforeFCP||!trace.fcpToLCP)
+      failures.push({device,run,error,status,poster:!!report.poster,overflow:report.overflow,traceError:trace.error||null});
+    console.log('LUEN_PRE_LCP_TRACE '+JSON.stringify({device,run,fcp,lcp:last?.at,trace}));
     console.log('LUEN_CSS_LCP_AUDIT_SAMPLE '+JSON.stringify({
       device,run,status,error,lcp:last,poster,delay:result.lcpDelayAfterPoster,
       usedCSS:styles.slice(0,10),metrics,failures:networkFailures,heroText:report.heroText,paints:report.paints,fontEvents:report.fontEvents,blockingResources:(report.resourceTimeline||[]).filter(r=>r.blocking==='blocking').sort((a,b)=>b.end-a.end).slice(0,15)}));
