@@ -65,16 +65,18 @@ for(const [device,width] of [['mobile',390],['desktop',1440]]){
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
     await cdp.send('Performance.enable');
     await page.route('**/*',r=>{const u=new URL(r.request().url());const allowed=['http://127.0.0.1:4173','https://cdn.jsdelivr.net','https://fonts.googleapis.com','https://fonts.gstatic.com'];return r.request().method()==='GET'&&allowed.includes(u.origin)?r.continue():r.abort();});
-    if(variant==='paragraph-wrap-auto'){
-      await page.route(u=>u.href===origin,async route=>{
-        if(route.request().method()!=='GET'||!route.request().isNavigationRequest())return route.fallback();
-        const response=await route.fetch({maxRedirects:0});
-        const html=await response.text();
-        if(response.status()!==200||html.split('</head>').length!==2)throw Error('Unexpected diagnostic HTML');
-        const style='<style id="luen-diagnostic-wrap">html body main#top :is(p,.hero-desc,.section-copy,.case-desc){text-wrap-style:auto!important}</style>';
-        await route.fulfill({response,body:html.replace('</head>',style+'</head>')});
-      });
-    }
+    // Both arms use identical HTML interception/fulfillment. A route.fetch
+    // navigation may not share the browser throttle, so compare only paired
+    // runs here, not absolute timings against the older direct HTTP trace.
+    await page.route(u=>u.href===origin,async route=>{
+      if(route.request().method()!=='GET'||!route.request().isNavigationRequest())return route.fallback();
+      const response=await route.fetch({maxRedirects:0});
+      const html=await response.text();
+      if(response.status()!==200||html.split('</head>').length!==2)throw Error('Unexpected diagnostic HTML');
+      const style='<style id="luen-diagnostic-wrap">html body main#top :is(p,.hero-desc,.section-copy,.case-desc){text-wrap-style:auto!important}</style>';
+      const body=variant==='paragraph-wrap-auto'?html.replace('</head>',style+'</head>'):html;
+      await route.fulfill({response,body});
+    });
     page.on('response',r=>{
       const url=r.url();
       if(/\.css(?:\?|$)|\.woff2?(?:\?|$)|confier-poster\.webp/.test(url))
