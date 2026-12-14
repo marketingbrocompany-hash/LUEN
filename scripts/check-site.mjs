@@ -12,6 +12,8 @@ function walk(dir) {
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})) {
     if(['.git','node_modules','.vercel'].includes(entry.name))continue;
     const filename=path.join(dir,entry.name);
+    // A/B jobs checkout independent historical Git trees here. They are not candidate files.
+    if(dir===root&&entry.isDirectory()&&['_baseline','lh-baseline'].includes(entry.name)&&fs.existsSync(path.join(filename,'.git')))continue;
     if(entry.isDirectory())walk(filename);
     else if(entry.isFile())allFiles.push(path.relative(root,filename).replaceAll(path.sep,'/'));
   }
@@ -274,9 +276,7 @@ const checks=[
       return content.includes(isHomepage
         ? 'luen-v3.css?v=20261103-hero-rhythm'
         : 'luen-v3.css?v=20261017-8')
-        &&(isHomepage
-          ? content.includes('site-core.js?v=20261205-partner-cta-visibility')
-          : /site-core\.js\?v=\d{8}-\d+/.test(content));
+        &&content.includes('site-core.js?v=20261212-1');
     })],
   ['LUEN wordmark has accessible dark contrast on ivory navigation and footer',
     design.includes('html body #nav .logo .logo-word,')

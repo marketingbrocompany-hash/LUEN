@@ -309,6 +309,52 @@ try{
     }
   }catch(e){fail('/contact/','service-cta-exception',String(e.message).slice(0,400));}
   await ctaContext.close();
+
+  // Simulate the official HTTPS origin using ONLY the local candidate files.
+  // All requests (including Formspree and GA) are intercepted; no production traffic.
+  if(/^http:\/\/127\.0\.0\.1:\d+$/.test(BASE)){
+    for(const scenario of ['no-consent','consent','withdrawn','failed-post']){
+      const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+      let posted=0,payload='';
+      await ctx.route('**/*',async route=>{
+        const u=new URL(route.request().url());
+        if(u.origin==='https://luenkorea.com'){
+          const res=await fetch(BASE+u.pathname+u.search);
+          return route.fulfill({status:res.status,contentType:res.headers.get('content-type')||'application/octet-stream',body:Buffer.from(await res.arrayBuffer())});
+        }
+        if(u.origin==='https://formspree.io'&&route.request().method()==='POST'){
+          posted++;payload=route.request().postData()||'';
+          return route.fulfill({status:scenario==='failed-post'?422:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:scenario==='failed-post'?'{"errors":[{"message":"모의 전송 오류"}]}':'{"ok":true}'});
+        }
+        return route.abort();
+      });
+      try{
+        const pg=await ctx.newPage();
+        await pg.goto('https://luenkorea.com/insights/creator-content-in-store-experience/?utm_source=google&utm_medium=organic&utm_term=private-test',{waitUntil:'domcontentloaded'});
+        const panel=pg.locator('#luenInquiryJourney');
+        await panel.waitFor();
+        if(scenario!=='no-consent')await panel.getByRole('button',{name:'경로 공유 동의'}).click();
+        await pg.goto('https://luenkorea.com/contact/',{waitUntil:'domcontentloaded'});
+        if(scenario==='withdrawn')await pg.locator('#luenInquiryJourney').getByRole('button',{name:'공유 안 함 / 철회'}).click();
+        await pg.locator('#company').fill('LUEN QA SIMULATED');
+        await pg.locator('#name').fill('Automation Test');
+        await pg.locator('#market').selectOption({label:'일본 시장'});
+        await pg.locator('#email').fill('test@invalid.example');
+        await pg.locator('label[for="privacyConsent"]').click();
+        await pg.locator('label[for="overseasConsent"]').click();
+        await pg.locator('#contactForm button[type="submit"]').click();
+        await pg.locator(scenario==='failed-post'?'.form-feedback.is-error':'#contactForm.is-success').waitFor();
+        const fields=['journey_consent','journey_entry_channel','journey_first_recorded_page','journey_pages','journey_elapsed_seconds'];
+        const expect=scenario==='consent'||scenario==='failed-post';
+        if(posted!==1||fields.some(k=>payload.includes('name="'+k+'"')!==expect))fail('/contact/','optional-journey-'+scenario,'Unexpected optional fields or POST count');
+        if(expect&&(!payload.includes('Google / organic')||!payload.includes('/insights/creator-content-in-store-experience/ > /contact/')||payload.includes('private-test')))fail('/contact/','optional-journey-'+scenario,'Unsafe or missing route/source');
+        const leads=await pg.evaluate(()=>window.dataLayer?.filter(e=>e?.[0]==='event'&&e?.[1]==='generate_lead')||[]);
+        if(leads.length!==(scenario==='failed-post'?0:1)||JSON.stringify(leads).includes('journey_'))fail('/contact/','optional-journey-'+scenario,'Lead event count or data separation');
+        console.log('LUEN_INBOUND_JOURNEY_BROWSER_QA '+JSON.stringify({scenario,posted,optionalFields:expect,leadCount:leads.length,network:'mock only'}));
+      }catch(e){fail('/contact/','optional-journey-'+scenario,String(e.message).slice(0,300));}
+      finally{await ctx.close();}
+    }
+  }else console.log('Optional attribution browser simulation requires local candidate server; skipped.');
 }finally{
   await browser.close();
 }
