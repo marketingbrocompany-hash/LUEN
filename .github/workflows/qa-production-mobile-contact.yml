@@ -52,6 +52,8 @@ jobs:
           import {createHash} from 'node:crypto';
           const sha=b=>createHash('sha256').update(b).digest('hex');
           const targets=[
+            ['contact/','contact/index.html'],
+            ['assets/js/site-core.js?v=20261214-1','assets/js/site-core.js'],
             ['services/instagram-influencer-marketing/','services/instagram-influencer-marketing/index.html'],
             ['project-guide/','project-guide/index.html'],
             ['insights/japan-influencer-marketing-cost/','insights/japan-influencer-marketing-cost/index.html'],

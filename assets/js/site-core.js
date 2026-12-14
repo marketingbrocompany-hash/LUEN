@@ -430,7 +430,8 @@
       const company=(data.get('company')||'프로젝트 문의').toString().trim();
       data.set('_subject','[LUEN 홈페이지 문의] '+company);
       data.set('_replyto',(data.get('email')||'').toString());
-      data.set('page_url',window.location.href);
+      // Keep the submitting page, not arbitrary query parameters or fragments.
+      data.set('page_url',window.location.origin+window.location.pathname.replace(/\/index\.html$/,'/'));
       data.set('submitted_at',new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}));
       data.set('privacy_notice_version','LUEN Website Privacy Notice v1.0 / 2026-08-16');
 
