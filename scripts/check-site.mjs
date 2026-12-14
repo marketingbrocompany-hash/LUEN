@@ -165,6 +165,31 @@ if(JSON.stringify(brandOrg[0]?.sameAs)!==JSON.stringify(['https://www.instagram.
 for(const [filename,html] of [['index.html',home],['about/index.html',brandAbout]]){
   if(!/<title>루엔\(LUEN\)/.test(html)||!/<meta name="description" content="루엔\(LUEN\)/.test(html)||!/<main\b[\s\S]*?<strong>루엔\(LUEN\)은/.test(html)||!html.includes('<meta property="og:site_name" content="LUEN"/>'))errors.push(filename+': Korean/English brand naming missing or inconsistent');
 }
+// Image discovery: existing public case thumbnails only; no visitor imagery or new routes.
+const imageDiscoveryAssets=new Set(["/assets/images/cases/herahera-highres-thumbnail.webp","/assets/images/cases/japan-beauty-creator-marketing-case-01.webp","/assets/images/cases/korea-clinic-marketing-case-02.webp","/assets/images/cases/korea-food-marketing-case-04.webp"]);
+const imageDiscoveryPages={"/":["/assets/images/cases/japan-beauty-creator-marketing-case-01.webp","/assets/images/cases/korea-clinic-marketing-case-02.webp","/assets/images/cases/korea-food-marketing-case-04.webp"],"/cases/":["/assets/images/cases/herahera-highres-thumbnail.webp","/assets/images/cases/japan-beauty-creator-marketing-case-01.webp","/assets/images/cases/korea-clinic-marketing-case-02.webp","/assets/images/cases/korea-food-marketing-case-04.webp"],"/services/":["/assets/images/cases/herahera-highres-thumbnail.webp","/assets/images/cases/japan-beauty-creator-marketing-case-01.webp","/assets/images/cases/korea-clinic-marketing-case-02.webp","/assets/images/cases/korea-food-marketing-case-04.webp"]};
+const imageDiscoveryOrigin='https://luenkorea.com';
+if(!activeSitemap.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'))errors.push('Image sitemap namespace missing');
+let imageDiscoveryCount=0;
+const imageDiscoverySeen=new Set();
+for(const entry of activeSitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)){
+  const page=entry[1].match(/<loc>([^<]+)<\/loc>/)?.[1];
+  const route=page?.startsWith(imageDiscoveryOrigin)?page.slice(imageDiscoveryOrigin.length):'';
+  const refs=[...entry[1].matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(m=>m[1]);
+  const expected=(imageDiscoveryPages[route]||[]).map(p=>imageDiscoveryOrigin+p);
+  if(JSON.stringify(refs)!==JSON.stringify(expected))errors.push('Image sitemap unexpected mapping: '+route);
+  if(!refs.length)continue;
+  const html=fs.readFileSync(path.join(root,route.slice(1),'index.html'),'utf8');
+  const srcs=[...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"[^>]*>/g)].map(m=>new URL(m[1],page).href);
+  for(const ref of refs){
+    const u=new URL(ref);
+    if(u.origin!==imageDiscoveryOrigin||!imageDiscoveryAssets.has(u.pathname)||u.search||u.hash||!srcs.includes(ref)||!fs.existsSync(path.join(root,u.pathname.slice(1))))errors.push('Image sitemap invalid or non-visible asset: '+ref);
+    imageDiscoveryCount++;imageDiscoverySeen.add(ref);
+  }
+}
+if(imageDiscoveryCount!==Object.values(imageDiscoveryPages).flat().length||imageDiscoverySeen.size!==imageDiscoveryAssets.size)errors.push('Image sitemap count mismatch');
+if(brandOrg[0]?.image?.url!==imageDiscoveryOrigin+'/assets/images/seo/luen-og-1200x630-v2.jpg'||brandOrg[0]?.image?.width!==1200||brandOrg[0]?.image?.height!==630||!fs.existsSync(path.join(root,'assets/images/seo/luen-og-1200x630-v2.jpg')))errors.push('LUEN organization wordmark image mismatch');
+console.log('LUEN_BRAND_IMAGE_QA '+JSON.stringify({pages:Object.keys(imageDiscoveryPages).length,associations:imageDiscoveryCount,uniqueImages:imageDiscoverySeen.size,visitorImages:false}));
 // Analytics isolation: inspect every real public HTML file, not just the homepage.
 const analyticsRef='<script src="/assets/js/analytics-init.js?v=20261211-1"></script>';
 const analyticsCode=fs.readFileSync(path.join(root,'assets/js/analytics-init.js'),'utf8');
