@@ -18,12 +18,17 @@ try{
     let responseMode='success';
     let posts=0;
     const submittedNames=[];
+    let sanitizedPageUrls=0;
     await context.route(/^https:\/\/formspree\.io\//,async r=>{
       posts++;
       const req=r.request();
       if(req.method()!=='POST')fail(route,'method','Unexpected Formspree method '+req.method());
       const fields=req.postDataBuffer()||Buffer.from('');
       const body=fields.toString('utf8');
+      const pageUrl=body.match(/(?:^|\r\n)Content-Disposition: form-data; name="page_url"\r\n\r\n([^\r\n]*)\r\n/i)?.[1];
+      if(pageUrl!==BASE+route||body.includes('LUEN_QA_QUERY_MARKER')||body.includes('LUEN_QA_FRAGMENT_MARKER')){
+        fail(route,'page-url-minimization','Expected canonical submitting page without query or fragment');
+      }else sanitizedPageUrls++;
       for(const key of ['name="company"','name="name"','name="email"','name="market"',
         'name="privacy_consent"','name="overseas_transfer_consent"','name="_subject"']){
         if(!body.includes(key))fail(route,'payload','Expected form field absent: '+key);
@@ -43,7 +48,8 @@ try{
     const jsErrors=[];
     page.on('pageerror',e=>jsErrors.push(String(e.message).slice(0,240)));
     try{
-      const result=await page.goto(BASE+route+(route==='/contact/'?'?service=package-youtube-instagram-plus':''),{waitUntil:'domcontentloaded',timeout:45000});
+      const query=route==='/contact/'?'?service=package-youtube-instagram-plus&':'?';
+      const result=await page.goto(BASE+route+query+'qa_private=LUEN_QA_QUERY_MARKER#LUEN_QA_FRAGMENT_MARKER',{waitUntil:'domcontentloaded',timeout:45000});
       if(result?.status()!==200)fail(route,'load','HTTP '+result?.status());
       const form=page.locator('#contactForm');
       if(await form.count()!==1)throw new Error('Missing contact form');
@@ -124,11 +130,12 @@ try{
       if(failure.leadCount!==1)fail(route,'false-conversion','Lead emitted after failed submission');
       if(posts!==2||failure.success||!failure.error||failure.busy||!failure.message)
         fail(route,'mock-failure','Error response not handled: '+JSON.stringify({posts,failure}));
+      if(sanitizedPageUrls!==2)fail(route,'page-url-minimization','Both mocked success/failure requests must preserve only the submitting page');
       if(jsErrors.length)fail(route,'js-errors',JSON.stringify([...new Set(jsErrors)]));
       outcomes.push({route,formActionConfigured:!!action,requiredConsentCount:2,
         invalidContactBlocked:invalid.custom,successShown:success.success,
         resetWorks:!reset.success && !reset.buttonDisabled,errorShown:failure.error,
-        generateLeadQueued:success.event,leadCount:success.leads.length,leadSource:success.leads[0]?.source_case,failedSubmitLeadCount:failure.leadCount,mockedRequests:posts});
+        generateLeadQueued:success.event,leadCount:success.leads.length,leadSource:success.leads[0]?.source_case,failedSubmitLeadCount:failure.leadCount,mockedRequests:posts,sanitizedPageUrls});
     }catch(e){fail(route,'exception',String(e.message).slice(0,600))}
     await context.close();
   }
