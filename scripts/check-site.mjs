@@ -300,7 +300,7 @@ const checks=[
         ? 'luen-v3.css?v=20261103-hero-rhythm'
         : 'luen-v3.css?v=20261017-8')
         &&(isHomepage
-          ? content.includes('site-core.js?v=20261205-partner-cta-visibility')
+          ? content.includes('site-core.js?v=20261214-1')
           : /site-core\.js\?v=\d{8}-\d+/.test(content));
     })],
   ['LUEN wordmark has accessible dark contrast on ivory navigation and footer',
