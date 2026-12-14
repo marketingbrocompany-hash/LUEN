@@ -49,7 +49,13 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             await page.locator('.insight-feature img,.insight-story img').evaluateAll(async imgs=>{for(const img of imgs){img.loading='eager';await img.decode();}});
           }
           if(target.url==='/about/'){
-            await page.locator('img.about-intersection-svg').evaluate(async img=>{img.loading='eager';await img.decode();});
+            const diagram=page.locator('img.about-intersection-svg');
+            await diagram.scrollIntoViewIfNeeded();
+            const handle=await diagram.elementHandle();
+            try{
+              await page.waitForFunction(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0,handle,{timeout:12000});
+              await diagram.evaluate(img=>img.decode());
+            }finally{await handle?.dispose();}
           }
           const report=await page.evaluate(route=>{
             const sel=q=>document.querySelector(q);
@@ -73,7 +79,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
               archiveRect:rect(archive),
               flowItems:items,
               flowOverflow:flow?flow.scrollWidth-flow.clientWidth:null,
-              aboutEditorial:!!sel('.luen-about-editorial'),aboutSections:document.querySelectorAll('.luen-about-editorial > section').length,aboutLetter:document.querySelectorAll('.about-letter-body > p').length,aboutLetterLast:sel('.luen-about-editorial')?.lastElementChild?.id==='our-perspective',aboutIdentity:!!sel('#our-identity'),aboutImages:document.querySelectorAll('.about-editorial-photo img').length,aboutIntersection:[...document.querySelectorAll('img.about-intersection-svg')].map(img=>({src:img.getAttribute('src'),decoded:img.complete&&img.naturalWidth===360&&img.naturalHeight===300,rect:rect(img),alt:img.alt})),aboutCriteria:document.querySelectorAll('.about-approach-list>div').length,
+              aboutEditorial:!!sel('.luen-about-editorial'),aboutSections:document.querySelectorAll('.luen-about-editorial > section').length,aboutLetter:document.querySelectorAll('.about-letter-body > p').length,aboutLetterLast:sel('.luen-about-editorial')?.lastElementChild?.id==='our-perspective',aboutIdentity:!!sel('#our-identity'),aboutImages:document.querySelectorAll('.about-editorial-photo img').length,aboutIntersection:[...document.querySelectorAll('img.about-intersection-svg')].map(img=>({src:img.getAttribute('src'),decoded:img.complete&&img.naturalWidth>0&&img.naturalHeight>0&&Math.abs(img.naturalWidth/img.naturalHeight-1.2)<.02,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,width:img.getAttribute('width'),height:img.getAttribute('height'),rect:rect(img),alt:img.alt})),aboutCriteria:document.querySelectorAll('.about-approach-list>div').length,
               icons,
               coreCards:document.querySelectorAll('.luen-core-card').length,
               guidebook:!!sel('#media-partnership .luen-guidebook-feature'),
@@ -92,7 +98,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             if(report.flowOverflow>3)failures.push(label+': timeline overflow '+report.flowOverflow);
             if(size.width<=720&&Math.abs(report.flowItems[1]?.x-report.flowItems[0]?.x)>4)failures.push(label+': expected vertical timeline at <=720');
           }
-          if(target.url==='/about/'&&(!report.aboutEditorial||report.aboutSections!==5||report.aboutLetter!==19||!report.aboutLetterLast||!report.aboutIdentity||report.aboutImages!==1||(report.aboutIntersection.length!==1||!report.aboutIntersection[0]?.decoded||report.aboutIntersection[0]?.src!=='/assets/images/seo/luen-brand-creator-audience.svg'||!report.aboutIntersection[0]?.alt.includes('루엔(LUEN)')||report.aboutIntersection[0]?.rect?.w<100||report.aboutIntersection[0]?.rect?.right>size.width+3)||report.aboutCriteria!==3||report.icons.length!==0))failures.push(label+': About narrative or media missing');
+          if(target.url==='/about/'&&(!report.aboutEditorial||report.aboutSections!==5||report.aboutLetter!==19||!report.aboutLetterLast||!report.aboutIdentity||report.aboutImages!==1||(report.aboutIntersection.length!==1||!report.aboutIntersection[0]?.decoded||report.aboutIntersection[0]?.src!=='/assets/images/seo/luen-brand-creator-audience.svg'||!report.aboutIntersection[0]?.alt.includes('루엔(LUEN)')||report.aboutIntersection[0]?.width!=='360'||report.aboutIntersection[0]?.height!=='300'||!(report.aboutIntersection[0]?.rect?.w>=100&&report.aboutIntersection[0]?.rect?.h>0)||report.aboutIntersection[0]?.rect?.x< -3||report.aboutIntersection[0]?.rect?.right>size.width+3)||report.aboutCriteria!==3||report.icons.length!==0))failures.push(label+': About narrative or media missing '+JSON.stringify({sections:report.aboutSections,letter:report.aboutLetter,identity:report.aboutIdentity,images:report.aboutImages,diagram:report.aboutIntersection,criteria:report.aboutCriteria,icons:report.icons.length}));
           if(target.url==='/services/'&&(report.coreCards!==2||!report.guidebook))failures.push(label+': expected two core service cards and a guidebook feature');
           for(const icon of report.icons){
             if(icon.viewBox!=='0 0 48 48'||icon.bboxW<1||icon.bboxH<1||icon.renderW<10)
@@ -102,6 +108,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             failures.push(label+': missing or invalid insight cards/graphic covers '+JSON.stringify({expected:expectedInsightRoutes,routes:report.insightRoutes,covers:report.covers,widths:report.coverWidths,drawings:report.coverDrawings}));
           // Save evidence at meaningful breakpoints; scroll before screenshots.
           if(['mobile-390','boundary-740','desktop-1440'].includes(size.name)){
+            if(target.url==='/about/')await page.locator('.about-intersection').screenshot({path:path.join(output,engine.name+'-'+size.name+'-about-diagram.jpg'),type:'jpeg',quality:90,animations:'disabled'});
             const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insight-feature':target.url==='/services/'?'.luen-core-grid':'.about-letter-header';
             await page.locator(targetEl).first().scrollIntoViewIfNeeded();
             await page.waitForTimeout(250);
