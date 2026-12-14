@@ -52,6 +52,9 @@ jobs:
           import {createHash} from 'node:crypto';
           const sha=b=>createHash('sha256').update(b).digest('hex');
           const targets=[
+            ['about/','about/index.html'],
+            ['cases/','cases/index.html'],
+            ['services/','services/index.html'],
             ['contact/','contact/index.html'],
             ['assets/js/site-core.js?v=20261214-1','assets/js/site-core.js'],
             ['services/instagram-influencer-marketing/','services/instagram-influencer-marketing/index.html'],
@@ -68,6 +71,44 @@ jobs:
             if(file.endsWith('.html'))assert.ok(!/noindex/i.test(response.headers.get('x-robots-tag')||''),route+' indexable');
             console.log('LUEN_RELEASE_CONTENT_MATCH '+route);
           }
+          JS
+      - name: Verify published image discovery manifest and asset bytes
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const origin='https://luenkorea.com';
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          const response=await fetch(origin+'/sitemap.xml',{redirect:'error',signal:AbortSignal.timeout(20000)});
+          assert.equal(response.status,200);
+          const xml=await response.text();
+          assert.equal(sha(Buffer.from(xml)),sha(fs.readFileSync('sitemap.xml')));
+          assert.equal([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].length,21);
+          const entries=[...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(x=>({page:x[1].match(/<loc>([^<]+)<\/loc>/)?.[1],images:[...x[1].matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(y=>y[1])})).filter(x=>x.images.length);
+          assert.equal(entries.length,3);
+          assert.equal(entries.flatMap(x=>x.images).length,11);
+          const assets=[...new Set(entries.flatMap(x=>x.images))];
+          assert.equal(assets.length,4);
+          const get=async url=>{const r=await fetch(url,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(20000)});assert.equal(r.status,200,url);assert.ok(!/noindex|noimageindex/i.test(r.headers.get('x-robots-tag')||''),url+' robots');return r};
+          for(const entry of entries){
+            const html=await (await get(entry.page)).text();
+            const srcs=[...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map(m=>new URL(m[1],entry.page).href);
+            for(const url of entry.images)assert.ok(srcs.includes(url),entry.page+' missing '+url);
+          }
+          const home=await (await get(origin+'/')).text();
+          const graph=[...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).flatMap(x=>x['@graph']||[x]);
+          const org=graph.find(x=>x['@type']==='Organization');
+          assert.equal(org?.logo?.url,origin+'/assets/icons/icon-512.png');
+          assert.equal(org?.image?.url,origin+'/assets/images/seo/luen-og-1200x630-v2.jpg');
+          for(const url of [...assets,org.logo.url,org.image.url]){
+            assert.equal(new URL(url).origin,origin);
+            assert.ok(!url.includes('herahera-visitor'));
+            const r=await get(url);
+            assert.ok(/^image\//i.test(r.headers.get('content-type')||''),url+' MIME');
+            assert.equal(sha(Buffer.from(await r.arrayBuffer())),sha(fs.readFileSync(new URL(url).pathname.slice(1))),url+' release bytes');
+          }
+          console.log('LUEN_LIVE_BRAND_IMAGE_QA '+JSON.stringify({pages:21,mappedPages:3,associations:11,uniqueThumbnails:4,assetsChecked:6,mediaRetained:false}));
           JS
       - name: Install browser runner
         run: |
