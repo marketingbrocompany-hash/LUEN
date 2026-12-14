@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="300" viewBox="0 0 360 300" role="img" aria-labelledby="about-intersection-title about-intersection-desc">
+            <title id="about-intersection-title">LUEN이 찾는 세 가지 가치의 교집합</title>
+            <desc id="about-intersection-desc">브랜드의 가치, 크리에이터의 개성, 소비자의 관심이 겹치는 가운데 LUEN이 있습니다.</desc>
+            <circle cx="130" cy="115" r="91" fill="#d9c4ac" fill-opacity=".38" stroke="#ad8c70" stroke-width="1.15"/>
+            <circle cx="230" cy="115" r="91" fill="#c9b098" fill-opacity=".32" stroke="#ad8c70" stroke-width="1.15"/>
+            <circle cx="180" cy="197" r="91" fill="#e3cdb4" fill-opacity=".36" stroke="#ad8c70" stroke-width="1.15"/>
+            <g fill="#594638" text-anchor="middle" font-family="Pretendard, Noto Sans CJK KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif">
+              <text x="105" y="83" font-size="12" font-weight="700" letter-spacing="1">BRAND</text><text x="105" y="103" font-size="13">브랜드의 가치</text>
+              <text x="255" y="83" font-size="12" font-weight="700" letter-spacing="1">CREATOR</text><text x="255" y="103" font-size="13">크리에이터의 개성</text>
+              <text x="180" y="231" font-size="12" font-weight="700" letter-spacing="1">AUDIENCE</text><text x="180" y="252" font-size="13">소비자의 관심</text>
+              <text x="180" y="152" fill="#3b2d24" font-size="23" font-weight="760" letter-spacing="1">LUEN</text>
+            </g>
+          </svg>
