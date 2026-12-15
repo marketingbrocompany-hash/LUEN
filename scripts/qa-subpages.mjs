@@ -237,10 +237,7 @@ try{
           const media=page.locator('.about-editorial-photo img');
           const decoded=[];
           for(let i=0;i<await media.count();i++)decoded.push(await readLazyImage(page,media.nth(i)));
-          const wordmark=page.locator('.about-official-wordmark img');
-          const wordmarkCount=await wordmark.count();
-          const wordmarkMedia=wordmarkCount===1?await readLazyImage(page,wordmark):null;
-          if(wordmarkCount!==1||!wordmarkMedia?.decoded||wordmarkMedia.naturalWidth!==1200||wordmarkMedia.naturalHeight!==630||!(wordmarkMedia.width>=100&&wordmarkMedia.width<=241&&wordmarkMedia.height>0)||wordmarkMedia.fit!=='contain'||!wordmarkMedia.src.endsWith('/assets/images/seo/luen-og-1200x630-v2.jpg')||!await wordmark.evaluate(el=>{const r=el.getBoundingClientRect();return el.alt.includes('루엔(LUEN)')&&r.left>=-3&&r.right<=document.documentElement.clientWidth+3;}))fail(route,v.name,'Official wordmark missing, broken or clipped: '+JSON.stringify(wordmarkMedia));
+          if(await page.locator('.about-official-wordmark').count())fail(route,v.name,'Duplicate ABOUT wordmark reintroduced');
           const diagram=page.locator('img.about-intersection-svg');
           const diagramCount=await diagram.count();
           const diagramMedia=diagramCount===1?await readLazyImage(page,diagram):null;
@@ -332,10 +329,9 @@ try{
             return {textChars:['#core-services','#how-we-work'].map(sel=>document.querySelector(sel).innerText.replace(/\s+/g,'').length),platforms:document.querySelectorAll('.luen-showcase-platform-names li').length,process:process.length,processCols:new Set(process.map(e=>Math.round(e.getBoundingClientRect().left))).size,overflow:[...process,...cards,...document.querySelectorAll('.luen-showcase-platform-names li,.luen-core-package')].filter(e=>e.scrollWidth>e.clientWidth+2).length,imageFirst:cards.every(c=>c.querySelector('figure').getBoundingClientRect().bottom<=c.querySelector('h3').getBoundingClientRect().top+1),captionClear:cards.every(c=>{const img=c.querySelector('figure img').getBoundingClientRect(),cap=c.querySelector('figcaption').getBoundingClientRect();return cap.top>=img.bottom-1&&cap.height>0&&getComputedStyle(c.querySelector('figure img')).objectFit==='contain';}),packageHref:pkg?.getAttribute('href'),packageTap:pkg?.getBoundingClientRect().height};
           });
           if(strategy.platforms!==4||strategy.process!==6||strategy.processCols!==(v.width>820?3:v.width>340?2:1)||strategy.overflow||!strategy.imageFirst||!strategy.captionClear||strategy.packageHref!=='#marketing-packages'||strategy.packageTap<43.5)fail(route,v.name,'Compact services layout: '+JSON.stringify(strategy));
-          const artwork=page.locator('.luen-process-figure img');
-          const artworkCount=await artwork.count();
-          const artworkMedia=artworkCount===1?await readLazyImage(page,artwork):null;
-          if(artworkCount!==1||!artworkMedia?.decoded||artworkMedia.naturalWidth!==800||artworkMedia.naturalHeight!==800||!(artworkMedia.width>=240&&artworkMedia.width<=321&&Math.abs(artworkMedia.width-artworkMedia.height)<2)||artworkMedia.fit!=='contain'||!artworkMedia.src.endsWith('/assets/images/seo/luen-japan-creator-marketing-process.svg')||!await artwork.evaluate(img=>{const r=img.getBoundingClientRect();return img.alt.includes('루엔(LUEN)')&&r.left>=-3&&r.right<=document.documentElement.clientWidth+3;}))fail(route,v.name,'Process artwork missing or clipped: '+JSON.stringify(artworkMedia));
+          if(await page.locator('.luen-process-layout,.luen-process-figure').count())fail(route,v.name,'Duplicate process artwork reintroduced');
+          const fullWidth=await page.locator('.luen-showcase-process').evaluate(el=>{const r=el.getBoundingClientRect(),s=el.closest('.container').getBoundingClientRect(),css=getComputedStyle(el.closest('.container'));return Math.abs(r.width-(s.width-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)))<3;});
+          if(!fullWidth)fail(route,v.name,'Process list must use the original full content width');
           await page.locator('#how-we-work').screenshot({path:path.join(screenshots,'services-process-'+v.name+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
           console.log('LUEN_SERVICES_STRATEGY '+JSON.stringify({viewport:v.name,...strategy}));
           console.log('LUEN_SERVICES_JOURNEY '+JSON.stringify({viewport:v.name,...journey}));

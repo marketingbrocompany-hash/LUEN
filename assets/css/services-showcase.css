@@ -158,10 +158,3 @@
   .luen-services-showcase #marketing-packages .luen-package-card>p:not(.luen-package-count){grid-column:1/-1;grid-row:5}
   .luen-services-showcase #marketing-packages .luen-package-card>a{grid-column:1/-1;grid-row:6;min-height:44px;margin-top:0}
 }
-
-/* Owned brand artwork complements, never replaces, the accessible six-stage list. */
-.luen-services-showcase .luen-process-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:14px 32px}
-.luen-services-showcase .luen-process-figure{margin:0 auto;width:100%;max-width:320px;min-width:0}
-.luen-services-showcase .luen-process-figure img{display:block;width:100%;height:auto;object-fit:contain}
-.luen-services-showcase .luen-process-figure figcaption{color:#e1d6cb;font-size:12px;line-height:1.5;margin:6px 0 0;text-align:center}
-@media(min-width:1024px){.luen-services-showcase .luen-process-layout{grid-template-columns:minmax(0,1fr) minmax(260px,320px)}.luen-services-showcase .luen-process-figure{margin:12px 0 0}}

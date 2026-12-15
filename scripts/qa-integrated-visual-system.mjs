@@ -49,29 +49,11 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             await page.locator('.insight-feature img,.insight-story img').evaluateAll(async imgs=>{for(const img of imgs){img.loading='eager';await img.decode();}});
           }
           if(target.url==='/services/'){
-            const artwork=page.locator('.luen-process-figure img');
-            await artwork.scrollIntoViewIfNeeded();
-            const artworkHandle=await artwork.elementHandle();
-            try{
-              await page.waitForFunction(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0,artworkHandle,{timeout:12000});
-              await artwork.evaluate(img=>img.decode());
-            }finally{await artworkHandle?.dispose();}
-            const image=await artwork.evaluate(img=>{const r=img.getBoundingClientRect();return {src:img.getAttribute('src'),alt:img.alt,width:img.getAttribute('width'),height:img.getAttribute('height'),decoded:img.complete&&img.naturalWidth>0&&img.naturalHeight>0,w:r.width,h:r.height,left:r.left,right:r.right,nw:img.naturalWidth,nh:img.naturalHeight};});
-            // WebKit may report the decoded SVG at its layout size rather than its declared intrinsic size.
-            // The static check independently enforces the SVG's exact 800x800 dimensions and viewBox.
-            const naturalSizeOK=(image.nw===800&&image.nh===800)||(engine.name==='webkit'&&image.nw>0&&image.nh>0&&Math.abs(image.nw-image.w)<2&&Math.abs(image.nh-image.h)<2&&Math.abs(image.nw/image.nh-1)<.02);
-            if(await artwork.count()!==1||image.src!=='/assets/images/seo/luen-japan-creator-marketing-process.svg'||!image.alt.includes('루엔(LUEN)')||image.width!=='800'||image.height!=='800'||!image.decoded||!naturalSizeOK||!(image.w>=240&&image.w<=321&&Math.abs(image.w-image.h)<2)||image.left< -3||image.right>size.width+3)failures.push(label+': Process artwork missing or clipped '+JSON.stringify(image));
+            const process=await page.locator('.luen-showcase-process').evaluate(el=>{const r=el.getBoundingClientRect(),c=el.closest('.container'),s=c.getBoundingClientRect(),css=getComputedStyle(c);return {count:el.children.length,width:r.width,available:s.width-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),cols:new Set([...el.children].map(li=>Math.round(li.getBoundingClientRect().left))).size};});
+            if(await page.locator('.luen-process-layout,.luen-process-figure').count()||process.count!==6||Math.abs(process.width-process.available)>3||process.cols!==(size.width>820?3:size.width>340?2:1))failures.push(label+': Original full-width process layout not preserved '+JSON.stringify(process));
           }
           if(target.url==='/about/'){
-            const wordmark=page.locator('.about-official-wordmark img');
-            await wordmark.scrollIntoViewIfNeeded();
-            const wordmarkHandle=await wordmark.elementHandle();
-            try{
-              await page.waitForFunction(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0,wordmarkHandle,{timeout:12000});
-              await wordmark.evaluate(img=>img.decode());
-            }finally{await wordmarkHandle?.dispose();}
-            const wordmarkReport=await wordmark.evaluate(img=>{const r=img.getBoundingClientRect();return {src:img.getAttribute('src'),alt:img.alt,w:r.width,h:r.height,left:r.left,right:r.right,nw:img.naturalWidth,nh:img.naturalHeight};});
-            if(await wordmark.count()!==1||wordmarkReport.src!=='/assets/images/seo/luen-og-1200x630-v2.jpg'||!wordmarkReport.alt.includes('루엔(LUEN)')||wordmarkReport.nw!==1200||wordmarkReport.nh!==630||!(wordmarkReport.w>=100&&wordmarkReport.w<=241&&wordmarkReport.h>0)||wordmarkReport.left< -3||wordmarkReport.right>size.width+3)failures.push(label+': Official wordmark missing or clipped '+JSON.stringify(wordmarkReport));
+            if(await page.locator('.about-official-wordmark').count())failures.push(label+': Duplicate ABOUT wordmark reintroduced');
             const diagram=page.locator('img.about-intersection-svg');
             await diagram.scrollIntoViewIfNeeded();
             const handle=await diagram.elementHandle();
@@ -131,8 +113,8 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             failures.push(label+': missing or invalid insight cards/graphic covers '+JSON.stringify({expected:expectedInsightRoutes,routes:report.insightRoutes,covers:report.covers,widths:report.coverWidths,drawings:report.coverDrawings}));
           // Save evidence at meaningful breakpoints; scroll before screenshots.
           if(['mobile-390','boundary-740','desktop-1440'].includes(size.name)){
-            if(target.url==='/services/')await page.locator('.luen-process-figure').screenshot({path:path.join(output,engine.name+'-'+size.name+'-services-process-artwork.jpg'),type:'jpeg',quality:90,animations:'disabled'});
-            if(target.url==='/about/')await page.locator('.about-official-wordmark').screenshot({path:path.join(output,engine.name+'-'+size.name+'-about-wordmark.jpg'),type:'jpeg',quality:90,animations:'disabled'});
+            if(target.url==='/services/')await page.locator('#how-we-work').screenshot({path:path.join(output,engine.name+'-'+size.name+'-services-process-restored.jpg'),type:'jpeg',quality:90,animations:'disabled'});
+            if(target.url==='/about/')await page.locator('#our-identity').screenshot({path:path.join(output,engine.name+'-'+size.name+'-about-identity-restored.jpg'),type:'jpeg',quality:90,animations:'disabled'});
             if(target.url==='/about/')await page.locator('.about-intersection').screenshot({path:path.join(output,engine.name+'-'+size.name+'-about-diagram.jpg'),type:'jpeg',quality:90,animations:'disabled'});
             const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insight-feature':target.url==='/services/'?'.luen-core-grid':'.about-letter-header';
             await page.locator(targetEl).first().scrollIntoViewIfNeeded();

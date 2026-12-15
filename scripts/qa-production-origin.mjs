@@ -139,18 +139,22 @@ await inspect('aboutBrandImage',async()=>{
   return {elementMatch:true,primaryImage:schema(html)};
 });
 
-// Confirm the rendered wordmark markup and its actual versioned stylesheet
-// on the official origin, in addition to the image-manifest byte checks.
-await inspect('aboutWordmarkParity',async()=>{
-  const html=await fetchPublic('/about/');
-  const expectedHtml=local('about/index.html');
-  const figure=s=>s.match(/<figure class="about-official-wordmark">[\s\S]*?<\/figure>/)?.[0];
-  if(!figure(expectedHtml)||figure(html)!==figure(expectedHtml))throw Error('Public official wordmark figure differs from checkout');
-  const css=s=>s.match(/<link\b[^>]*href="(\/assets\/css\/about-editorial\.css\?v=[^"]+)"[^>]*>/)?.[1];
-  const expectedCss=css(expectedHtml),actualCss=css(html);
-  if(!expectedCss||actualCss!==expectedCss)throw Error('Public ABOUT stylesheet version differs from checkout');
-  if(hash(await fetchPublic(actualCss))!==hash(local('assets/css/about-editorial.css')))throw Error('Public ABOUT stylesheet bytes differ from checkout');
-  return {figureMatch:true,stylesheet:actualCss,stylesheetMatch:true};
+// Verify restored customer-facing sections and exact CSS on the live origin.
+await inspect('editorialLayoutParity',async()=>{
+  const results=[];
+  for(const [route,file,id,cssFile,forbidden] of [
+    ['/about/','about/index.html','our-identity','about-editorial.css',/about-official-wordmark/],
+    ['/services/','services/index.html','how-we-work','services-showcase.css',/luen-process-(?:layout|figure)|luen-japan-creator-marketing-process\.svg/]
+  ]){
+    const html=await fetchPublic(route),expected=local(file);
+    const section=s=>[...s.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/g)].map(m=>m[0]).find(t=>t.slice(0,t.indexOf('>')).includes('id="'+id+'"'));
+    if(!section(expected)||section(html)!==section(expected)||forbidden.test(html))throw Error('Public editorial layout mismatch: '+route);
+    const css=s=>[...s.matchAll(/<link\b[^>]*href="([^"]+)"[^>]*>/g)].map(m=>m[1]).find(u=>u.startsWith('/assets/css/'+cssFile+'?v='));
+    const actualCss=css(html);
+    if(!actualCss||actualCss!==css(expected)||hash(await fetchPublic(actualCss))!==hash(local('assets/css/'+cssFile)))throw Error('Public editorial CSS mismatch: '+route);
+    results.push({route,sectionMatch:true,stylesheet:actualCss,stylesheetMatch:true});
+  }
+  return results;
 });
 
 const result={checks:11,passed:errors.length===0,errors,warnings,observed:details};
