@@ -78,6 +78,26 @@
   min-height:50px;
   padding:0 22px;
 }
+/* Match the existing light service hero treatment, scoped to the four uncorrected pages. */
+.luen-page-hero[aria-labelledby="cases-title"] .luen-page-actions .btn-secondary,
+.luen-page-hero[aria-labelledby="project-guide-title"] .luen-page-actions .btn-secondary,
+.luen-page-hero[aria-labelledby="case-title"]:not(.herahera-hero) .luen-page-actions .btn-secondary{
+  background:#F7F2E9;
+  border-color:#9B8B80;
+  color:#2B2824;
+}
+.luen-page-hero[aria-labelledby="cases-title"] .luen-page-actions .btn-secondary:hover,
+.luen-page-hero[aria-labelledby="project-guide-title"] .luen-page-actions .btn-secondary:hover,
+.luen-page-hero[aria-labelledby="case-title"]:not(.herahera-hero) .luen-page-actions .btn-secondary:hover{
+  color:#A74722;
+  border-color:#A74722;
+}
+.luen-page-hero[aria-labelledby="cases-title"] .luen-page-actions .btn-secondary:focus-visible,
+.luen-page-hero[aria-labelledby="project-guide-title"] .luen-page-actions .btn-secondary:focus-visible,
+.luen-page-hero[aria-labelledby="case-title"]:not(.herahera-hero) .luen-page-actions .btn-secondary:focus-visible{
+  outline:2px solid #A74722;
+  outline-offset:3px;
+}
 .luen-page-index{
   display:flex;
   justify-content:space-between;
