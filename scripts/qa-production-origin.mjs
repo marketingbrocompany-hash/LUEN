@@ -153,6 +153,22 @@ await inspect('aboutWordmarkParity',async()=>{
   return {figureMatch:true,stylesheet:actualCss,stylesheetMatch:true};
 });
 
-const result={checks:11,passed:errors.length===0,errors,warnings,observed:details};
+// Check the existing Services image layout and its accessible original steps,
+// independently of the public image sitemap and byte parity check above.
+await inspect('servicesProcessParity',async()=>{
+  const html=await fetchPublic('/services/');
+  const expectedHtml=local('services/index.html');
+  const figure=s=>s.match(/<figure class="luen-process-figure">[\s\S]*?<\/figure>/)?.[0];
+  const steps=s=>s.match(/<ol class="luen-showcase-process">[\s\S]*?<\/ol>/)?.[0];
+  const css=s=>s.match(/<link\b[^>]*href="(\/assets\/css\/services-showcase\.css\?v=[^"]+)"[^>]*>/)?.[1];
+  if(!figure(expectedHtml)||figure(html)!==figure(expectedHtml))throw Error('Public Services process figure differs from checkout');
+  if(!steps(expectedHtml)||steps(html)!==steps(expectedHtml)||(steps(html).match(/<li>/g)||[]).length!==6)throw Error('Public Services process steps differ from checkout');
+  const expectedCss=css(expectedHtml),actualCss=css(html);
+  if(!expectedCss||actualCss!==expectedCss)throw Error('Public Services stylesheet version differs from checkout');
+  if(hash(await fetchPublic(actualCss))!==hash(local('assets/css/services-showcase.css')))throw Error('Public Services stylesheet bytes differ from checkout');
+  return {figureMatch:true,steps:6,stylesheet:actualCss,stylesheetMatch:true};
+});
+
+const result={checks:12,passed:errors.length===0,errors,warnings,observed:details};
 console.log('LUEN_ORIGIN_QA '+JSON.stringify(result));
 if(errors.length)process.exitCode=1;
