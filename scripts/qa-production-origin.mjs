@@ -139,6 +139,20 @@ await inspect('aboutBrandImage',async()=>{
   return {elementMatch:true,primaryImage:schema(html)};
 });
 
-const result={checks:10,passed:errors.length===0,errors,warnings,observed:details};
+// Confirm the rendered wordmark markup and its actual versioned stylesheet
+// on the official origin, in addition to the image-manifest byte checks.
+await inspect('aboutWordmarkParity',async()=>{
+  const html=await fetchPublic('/about/');
+  const expectedHtml=local('about/index.html');
+  const figure=s=>s.match(/<figure class="about-official-wordmark">[\s\S]*?<\/figure>/)?.[0];
+  if(!figure(expectedHtml)||figure(html)!==figure(expectedHtml))throw Error('Public official wordmark figure differs from checkout');
+  const css=s=>s.match(/<link\b[^>]*href="(\/assets\/css\/about-editorial\.css\?v=[^"]+)"[^>]*>/)?.[1];
+  const expectedCss=css(expectedHtml),actualCss=css(html);
+  if(!expectedCss||actualCss!==expectedCss)throw Error('Public ABOUT stylesheet version differs from checkout');
+  if(hash(await fetchPublic(actualCss))!==hash(local('assets/css/about-editorial.css')))throw Error('Public ABOUT stylesheet bytes differ from checkout');
+  return {figureMatch:true,stylesheet:actualCss,stylesheetMatch:true};
+});
+
+const result={checks:11,passed:errors.length===0,errors,warnings,observed:details};
 console.log('LUEN_ORIGIN_QA '+JSON.stringify(result));
 if(errors.length)process.exitCode=1;
