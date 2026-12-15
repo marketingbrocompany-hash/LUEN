@@ -162,14 +162,20 @@ try{
             internalLinks:[...new Set(links.filter(h=>h && h.startsWith('/') && !h.startsWith('//')))]
           };
         });
-        if(route==='/services/'){
+        if(['/services/','/cases/','/project-guide/','/cases/ikeda-edita/','/cases/yuki-clinic/','/cases/herahera-seoul-fnb/','/services/youtube-creator-marketing/','/services/instagram-influencer-marketing/','/contact/'].includes(route)){
           const secondary=await page.locator('.luen-page-hero .luen-page-actions .btn-secondary, .luen-page-section:not(.luen-page-section--ink) .luen-page-actions .btn-secondary').evaluateAll(els=>els.map(e=>{
             const style=getComputedStyle(e);
-            const lum=c=>{const v=c.match(/[0-9.]+/g)?.slice(0,3).map(Number);if(!v||v.length!==3)return NaN;return v.map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);};
-            const a=lum(style.color),b=lum(style.backgroundColor);
-            return {text:e.textContent.trim(),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),height:e.getBoundingClientRect().height};
+            const rgba=c=>{const v=c.match(/[0-9.]+/g)?.map(Number);return v?.length>=3?[v[0],v[1],v[2],v[3]??1]:null;};
+            const blend=(fg,bg)=>fg.slice(0,3).map((x,i)=>x*fg[3]+bg[i]*(1-fg[3]));
+            const layers=[];for(let n=e;n;n=n.parentElement){const c=rgba(getComputedStyle(n).backgroundColor);if(c)layers.push(c);if(c?.[3]===1)break;}
+            const bg=layers.reverse().reduce((b,c)=>blend(c,b),[255,255,255]);
+            const fg=rgba(style.color);
+            const lum=v=>v.map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((s,x,i)=>s+x*[.2126,.7152,.0722][i],0);
+            const a=fg?lum(blend(fg,bg)):NaN,b=lum(bg);
+            return {text:e.textContent.trim(),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),height:e.getBoundingClientRect().height,color:style.color,background:bg,href:e.getAttribute('href')};
           }));
           if(!secondary.length||secondary.some(x=>!Number.isFinite(x.ratio)||x.ratio<4.5||x.height<43.5))fail(route,v.name,'Secondary CTA contrast/size: '+JSON.stringify(secondary));
+          console.log('LUEN_SECONDARY_CTA_QA '+JSON.stringify({route,viewport:v.name,buttons:secondary}));
         }
         if(route.startsWith('/services/')){
           const loading=await page.evaluate(()=>{
