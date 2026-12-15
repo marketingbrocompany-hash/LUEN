@@ -48,6 +48,17 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
           if(target.url==='/insights/'){
             await page.locator('.insight-feature img,.insight-story img').evaluateAll(async imgs=>{for(const img of imgs){img.loading='eager';await img.decode();}});
           }
+          if(target.url==='/services/'){
+            const artwork=page.locator('.luen-process-figure img');
+            await artwork.scrollIntoViewIfNeeded();
+            const artworkHandle=await artwork.elementHandle();
+            try{
+              await page.waitForFunction(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0,artworkHandle,{timeout:12000});
+              await artwork.evaluate(img=>img.decode());
+            }finally{await artworkHandle?.dispose();}
+            const image=await artwork.evaluate(img=>{const r=img.getBoundingClientRect();return {src:img.getAttribute('src'),alt:img.alt,w:r.width,h:r.height,left:r.left,right:r.right,nw:img.naturalWidth,nh:img.naturalHeight};});
+            if(await artwork.count()!==1||image.src!=='/assets/images/seo/luen-japan-creator-marketing-process.svg'||!image.alt.includes('루엔(LUEN)')||image.nw!==800||image.nh!==800||!(image.w>=240&&image.w<=321&&Math.abs(image.w-image.h)<2)||image.left< -3||image.right>size.width+3)failures.push(label+': Process artwork missing or clipped '+JSON.stringify(image));
+          }
           if(target.url==='/about/'){
             const wordmark=page.locator('.about-official-wordmark img');
             await wordmark.scrollIntoViewIfNeeded();
@@ -117,6 +128,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             failures.push(label+': missing or invalid insight cards/graphic covers '+JSON.stringify({expected:expectedInsightRoutes,routes:report.insightRoutes,covers:report.covers,widths:report.coverWidths,drawings:report.coverDrawings}));
           // Save evidence at meaningful breakpoints; scroll before screenshots.
           if(['mobile-390','boundary-740','desktop-1440'].includes(size.name)){
+            if(target.url==='/services/')await page.locator('.luen-process-figure').screenshot({path:path.join(output,engine.name+'-'+size.name+'-services-process-artwork.jpg'),type:'jpeg',quality:90,animations:'disabled'});
             if(target.url==='/about/')await page.locator('.about-official-wordmark').screenshot({path:path.join(output,engine.name+'-'+size.name+'-about-wordmark.jpg'),type:'jpeg',quality:90,animations:'disabled'});
             if(target.url==='/about/')await page.locator('.about-intersection').screenshot({path:path.join(output,engine.name+'-'+size.name+'-about-diagram.jpg'),type:'jpeg',quality:90,animations:'disabled'});
             const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insight-feature':target.url==='/services/'?'.luen-core-grid':'.about-letter-header';
