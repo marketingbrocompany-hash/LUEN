@@ -157,6 +157,20 @@ await inspect('editorialLayoutParity',async()=>{
   return results;
 });
 
-const result={checks:11,passed:errors.length===0,errors,warnings,observed:details};
+// Preserve the shared official social/Organization image after removing its
+// redundant visible ABOUT figure. Verify that no text is replaced by artwork.
+await inspect('officialBrandMetadataParity',async()=>{
+  const html=await fetchPublic('/'),expected=local('index.html');
+  const org=s=>[...s.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).flatMap(n=>n['@graph']||[n]).find(n=>n['@type']==='Organization');
+  const actual=org(html)?.image,wanted=org(expected)?.image;
+  if(!wanted?.url||JSON.stringify(actual)!==JSON.stringify(wanted))throw Error('Official Organization image metadata differs');
+  const u=new URL(wanted.url);
+  if(u.origin!==origin||u.pathname!=='/assets/images/seo/luen-og-1200x630-v2.jpg')throw Error('Unexpected Organization image');
+  const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(timeout)});
+  if(!r.ok||!r.headers.get('content-type')?.startsWith('image/jpeg')||!Buffer.from(await r.arrayBuffer()).equals(readFileSync(new URL('../'+u.pathname.slice(1),import.meta.url))))throw Error('Official social image missing or differs');
+  return {organizationImageMatch:true,asset:u.pathname};
+});
+
+const result={checks:12,passed:errors.length===0,errors,warnings,observed:details};
 console.log('LUEN_ORIGIN_QA '+JSON.stringify(result));
 if(errors.length)process.exitCode=1;
