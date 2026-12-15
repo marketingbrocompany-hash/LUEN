@@ -97,6 +97,48 @@ for(const [label,route] of [['home','/'],['instagram','/services/instagram-influ
   });
 }
 
-const result={checks:8,passed:errors.length===0,errors,warnings,observed:details};
+// Read-only exact image sitemap and original asset verification, on the official
+// origin (not a Vercel alias). This extends the existing origin check; it does
+// not submit the sitemap or alter any publicly served content.
+await inspect('imageManifestParity',async()=>{
+  const parse=xml=>[...xml.matchAll(/<url\b[^>]*>([\s\S]*?)<\/url>/g)].map(m=>({
+    page:m[1].match(/<loc>([^<]+)<\/loc>/)?.[1]?.trim(),
+    images:[...m[1].matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(x=>x[1].trim())
+  })).filter(x=>x.images.length);
+  const expected=parse(local('sitemap.xml'));
+  const actual=parse(await fetchPublic('/sitemap.xml'));
+  if(!expected.length||JSON.stringify(expected)!==JSON.stringify(actual))throw Error('Public image sitemap associations differ from checkout');
+  const urls=[...new Set(expected.flatMap(x=>x.images))];
+  for(const {page,images} of expected){
+    const html=await fetchPublic(page);
+    const srcs=[...html.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(m=>new URL(m[1],page).href);
+    for(const u of images)if(!srcs.includes(u))throw Error('Mapped image not found in public HTML: '+u+' on '+page);
+  }
+  const verified=await Promise.all(urls.map(async url=>{
+    const u=new URL(url);
+    if(u.origin!==origin||u.search||u.hash||!/^\/assets\/images\/[\w./-]+$/.test(u.pathname)||u.pathname.includes('..'))throw Error('Invalid image path: '+url);
+    const r=await fetch(u,{redirect:'follow',cache:'no-store',signal:AbortSignal.timeout(timeout),headers:{'User-Agent':'LUEN-DNS-ORIGIN-QA/1.2','Cache-Control':'no-cache'}});
+    if(!r.ok||new URL(r.url).origin!==origin)throw Error('Public image HTTP '+r.status+' '+u.pathname);
+    const type=r.headers.get('content-type')||'';
+    if(!type.startsWith(u.pathname.endsWith('.svg')?'image/svg+xml':'image/'))throw Error('Invalid image content type '+type+' '+u.pathname);
+    const bytes=Buffer.from(await r.arrayBuffer());
+    const expectedBytes=readFileSync(new URL('../'+u.pathname.slice(1),import.meta.url));
+    if(!bytes.equals(expectedBytes))throw Error('Image bytes differ from checkout: '+u.pathname);
+    return {path:u.pathname,bytes:bytes.length,type,sha256:createHash('sha256').update(bytes).digest('hex')};
+  }));
+  return {pages:expected.length,associations:expected.reduce((n,x)=>n+x.images.length,0),assets:verified};
+});
+await inspect('aboutBrandImage',async()=>{
+  const html=await fetchPublic('/about/');
+  const localHtml=local('about/index.html');
+  const extract=s=>s.match(/<img\b[^>]*class="about-intersection-svg"[^>]*>/)?.[0];
+  const expected=extract(localHtml),actual=extract(html);
+  if(!expected||actual!==expected)throw Error('Public ABOUT brand image element differs from checkout');
+  const schema=s=>[...s.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1])).find(n=>n['@type']==='AboutPage')?.primaryImageOfPage;
+  if(!schema(localHtml)||JSON.stringify(schema(html))!==JSON.stringify(schema(localHtml)))throw Error('ABOUT primaryImageOfPage mismatch');
+  return {elementMatch:true,primaryImage:schema(html)};
+});
+
+const result={checks:10,passed:errors.length===0,errors,warnings,observed:details};
 console.log('LUEN_ORIGIN_QA '+JSON.stringify(result));
 if(errors.length)process.exitCode=1;
