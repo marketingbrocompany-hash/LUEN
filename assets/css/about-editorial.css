@@ -19,6 +19,9 @@
 .luen-about-editorial .about-editorial-section{padding:clamp(40px,5vw,76px) 0;scroll-margin-top:96px}
 .luen-about-editorial .about-editorial-identity .container,.luen-about-editorial .about-editorial-belief .container,.luen-about-editorial .about-editorial-moments .container{max-width:1120px}
 .luen-about-editorial .about-identity-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(22px,4vw,64px);border-top:1px solid var(--about-rule);padding-top:34px;align-items:start}
+.luen-about-editorial .about-official-wordmark{margin:20px 0 0;width:100%;max-width:240px;min-width:0}
+.luen-about-editorial .about-official-wordmark img{display:block;width:100%;height:auto;object-fit:contain}
+.luen-about-editorial .about-official-wordmark figcaption{font-size:12px;line-height:1.5;color:#695849;margin-top:6px}
 .luen-about-editorial .about-identity-copy p.about-purpose-line{font-weight:680;color:var(--about-ink);margin-bottom:0}
 .luen-about-editorial .about-editorial-belief{background:var(--about-paper)}
 .luen-about-editorial .about-approach-header{max-width:750px;margin-bottom:20px}
