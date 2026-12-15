@@ -49,6 +49,15 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             await page.locator('.insight-feature img,.insight-story img').evaluateAll(async imgs=>{for(const img of imgs){img.loading='eager';await img.decode();}});
           }
           if(target.url==='/about/'){
+            const wordmark=page.locator('.about-official-wordmark img');
+            await wordmark.scrollIntoViewIfNeeded();
+            const wordmarkHandle=await wordmark.elementHandle();
+            try{
+              await page.waitForFunction(img=>img.complete&&img.naturalWidth>0&&img.naturalHeight>0,wordmarkHandle,{timeout:12000});
+              await wordmark.evaluate(img=>img.decode());
+            }finally{await wordmarkHandle?.dispose();}
+            const wordmarkReport=await wordmark.evaluate(img=>{const r=img.getBoundingClientRect();return {src:img.getAttribute('src'),alt:img.alt,w:r.width,h:r.height,left:r.left,right:r.right,nw:img.naturalWidth,nh:img.naturalHeight};});
+            if(await wordmark.count()!==1||wordmarkReport.src!=='/assets/images/seo/luen-og-1200x630-v2.jpg'||!wordmarkReport.alt.includes('루엔(LUEN)')||wordmarkReport.nw!==1200||wordmarkReport.nh!==630||!(wordmarkReport.w>=100&&wordmarkReport.w<=241&&wordmarkReport.h>0)||wordmarkReport.left< -3||wordmarkReport.right>size.width+3)failures.push(label+': Official wordmark missing or clipped '+JSON.stringify(wordmarkReport));
             const diagram=page.locator('img.about-intersection-svg');
             await diagram.scrollIntoViewIfNeeded();
             const handle=await diagram.elementHandle();
@@ -108,6 +117,7 @@ for(const engine of [{name:'chromium',type:chromium,sizes},{name:'webkit',type:w
             failures.push(label+': missing or invalid insight cards/graphic covers '+JSON.stringify({expected:expectedInsightRoutes,routes:report.insightRoutes,covers:report.covers,widths:report.coverWidths,drawings:report.coverDrawings}));
           // Save evidence at meaningful breakpoints; scroll before screenshots.
           if(['mobile-390','boundary-740','desktop-1440'].includes(size.name)){
+            if(target.url==='/about/')await page.locator('.about-official-wordmark').screenshot({path:path.join(output,engine.name+'-'+size.name+'-about-wordmark.jpg'),type:'jpeg',quality:90,animations:'disabled'});
             if(target.url==='/about/')await page.locator('.about-intersection').screenshot({path:path.join(output,engine.name+'-'+size.name+'-about-diagram.jpg'),type:'jpeg',quality:90,animations:'disabled'});
             const targetEl=target.url==='/'?'.luen-why-rows':target.url==='/insights/'?'.insight-feature':target.url==='/services/'?'.luen-core-grid':'.about-letter-header';
             await page.locator(targetEl).first().scrollIntoViewIfNeeded();

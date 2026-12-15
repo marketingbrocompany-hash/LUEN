@@ -237,6 +237,10 @@ try{
           const media=page.locator('.about-editorial-photo img');
           const decoded=[];
           for(let i=0;i<await media.count();i++)decoded.push(await readLazyImage(page,media.nth(i)));
+          const wordmark=page.locator('.about-official-wordmark img');
+          const wordmarkCount=await wordmark.count();
+          const wordmarkMedia=wordmarkCount===1?await readLazyImage(page,wordmark):null;
+          if(wordmarkCount!==1||!wordmarkMedia?.decoded||wordmarkMedia.naturalWidth!==1200||wordmarkMedia.naturalHeight!==630||!(wordmarkMedia.width>=100&&wordmarkMedia.width<=241&&wordmarkMedia.height>0)||wordmarkMedia.fit!=='contain'||!wordmarkMedia.src.endsWith('/assets/images/seo/luen-og-1200x630-v2.jpg')||!await wordmark.evaluate(el=>{const r=el.getBoundingClientRect();return el.alt.includes('루엔(LUEN)')&&r.left>=-3&&r.right<=document.documentElement.clientWidth+3;}))fail(route,v.name,'Official wordmark missing, broken or clipped: '+JSON.stringify(wordmarkMedia));
           const diagram=page.locator('img.about-intersection-svg');
           const diagramCount=await diagram.count();
           const diagramMedia=diagramCount===1?await readLazyImage(page,diagram):null;
