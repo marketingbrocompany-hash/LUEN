@@ -202,7 +202,9 @@ try{
         if(info.incompleteImages.length)fail(route,v.name,'Broken eagerly-loaded images: '+JSON.stringify(info.incompleteImages));
         if(jsErrors.length)fail(route,v.name,'JavaScript errors: '+JSON.stringify([...new Set(jsErrors)]));
         if(httpErrors.length)fail(route,v.name,'Same-origin resource HTTP errors: '+JSON.stringify(httpErrors));
-        if(route!=='/contact/' && info.contactLinks<1)
+        // ABOUT intentionally ends with the founder letter, not an inline sales CTA.
+        // Its global inquiry paths are exercised below, rather than assuming a missing main link is broken.
+        if(route!=='/contact/' && route!=='/about/' && info.contactLinks<1)
           warn(route,v.name,'No obvious path to /contact/');
         if(!info.hamburgerVisible && v.width<=820)fail(route,v.name,'Mobile hamburger not visible');
         if(info.hamburgerVisible && v.width>820)warn(route,v.name,'Unexpected desktop hamburger');
@@ -553,6 +555,41 @@ try{
           await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));
           const name=safeName(route)+'-'+v.name+'.jpg';
           await page.screenshot({path:path.join(screenshots,name),type:'jpeg',quality:69,animations:'disabled',timeout:16000});
+        }
+        // Measure actual visible reading text without enforcing an arbitrary universal font size.
+        // Small labels, captions, legal text and CTA copy are not treated as primary body paragraphs.
+        const reading=await page.locator('main p, main article li, main dl dd').evaluateAll(nodes=>{
+          const items=nodes.flatMap(e=>{
+            if(e.closest('nav,footer,figure,form,button,[aria-hidden="true"]')||e.matches('[class*="kicker"],[class*="eyebrow"],[class*="label"],[class*="caption"],[class*="note"],[class*="meta"]'))return [];
+            const t=e.textContent.trim(),s=getComputedStyle(e),r=e.getBoundingClientRect();
+            if(t.length<40||s.display==='none'||s.visibility==='hidden'||!r.width||!r.height)return [];
+            const size=parseFloat(s.fontSize),line=parseFloat(s.lineHeight);
+            return [{tag:e.tagName,className:String(e.className||''),sample:t.slice(0,75),fontSize:size,lineHeight:Number.isFinite(line)?line:null,lineRatio:Number.isFinite(line)?line/size:null,overflow:e.scrollWidth>e.clientWidth+3}];
+          });
+          return {count:items.length,minFont:items.length?Math.min(...items.map(x=>x.fontSize)):null,small:items.filter(x=>x.fontSize<14),tight:items.filter(x=>x.lineRatio!==null&&x.lineRatio<1.4),overflow:items.filter(x=>x.overflow)};
+        });
+        console.log('LUEN_BODY_READABILITY_QA '+JSON.stringify({route,viewport:v.name,...reading}));
+        if(route==='/about/'){
+          const footer=page.locator('footer a[href="/contact/"]');
+          const menu=page.locator('#mobileMenu');
+          const hamburger=page.locator('#hamburger');
+          const mobile=v.width<=820;
+          const entry=mobile?menu.locator('a[href="/contact/"]'):page.locator('#nav a.nav-contact[href="/contact/"]');
+          if(await footer.count()!==1||!await footer.isVisible()||await entry.count()!==1)throw Error('Missing global ABOUT inquiry link');
+          // Check footer first, then independently exercise the primary navigation path.
+          await footer.scrollIntoViewIfNeeded();
+          await Promise.all([page.waitForURL(url=>url.pathname==='/contact/',{timeout:13000}),footer.click()]);
+          await page.locator('#contactForm').waitFor({state:'visible',timeout:13000});
+          await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:30000});
+          if(mobile){
+            await hamburger.click();
+            await entry.waitFor({state:'visible',timeout:8000});
+            if(await menu.getAttribute('aria-hidden')!=='false'||await hamburger.getAttribute('aria-expanded')!=='true')throw Error('ABOUT mobile inquiry menu did not open');
+          }
+          if(!await entry.isVisible())throw Error('ABOUT primary inquiry path not visible');
+          await Promise.all([page.waitForURL(url=>url.pathname==='/contact/',{timeout:13000}),entry.click()]);
+          await page.locator('#contactForm').waitFor({state:'visible',timeout:13000});
+          console.log('LUEN_ABOUT_CONTACT_PATH_QA '+JSON.stringify({viewport:v.name,footer:true,primary:mobile?'mobile-menu':'desktop-nav',primaryClicks:mobile?2:1,formVisible:true,submitted:false}));
         }
         if(v.name==='desktop'){
           for(const href of info.internalLinks){
