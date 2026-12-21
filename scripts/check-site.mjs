@@ -133,6 +133,19 @@ for(const route of commercialRoutes){
 if(!commercialHub.includes('>일본 유튜버 협업 <span')||!commercialHub.includes('>일본 인스타그램 협업 <span'))errors.push('Missing descriptive service link labels');
 console.log('LUEN_COMMERCIAL_INDEXABILITY_QA '+JSON.stringify({routes:commercialRoutes.length,uniqueTitles:commercialTitles.size}));
 
+// Search intent guard: retain branded HOME and the established editorial landing.
+const brandSearchTitle='루엔(LUEN) 공식 홈페이지 | 일본 마케팅 대행사 · 한일 크리에이터 마케팅';
+const commercialSearchTitle='일본 인플루언서 마케팅 서비스 | 유튜브 · 인스타그램 패키지 | LUEN';
+for(const [route,html,title] of [['/',commercialHome,brandSearchTitle],['/services/',commercialHub,commercialSearchTitle]]){
+ if(!html.includes('<title>'+title+'</title>')||!html.includes('property="og:title" content="'+title+'"')||!html.includes('name="twitter:title" content="'+title+'"'))errors.push('Search intent title mismatch: '+route);
+}
+const agencyGuide=fs.readFileSync(path.join(root,'insights/how-to-choose-japan-marketing-agency/index.html'),'utf8');
+if(!agencyGuide.includes('<title>일본 마케팅 대행사 선택 기준 | 비교해야 할 8가지 | LUEN</title>')||!agencyGuide.includes('rel="canonical" href="https://luenkorea.com/insights/how-to-choose-japan-marketing-agency/"'))errors.push('Established agency guide search identity changed');
+for(const route of commercialRoutes){
+ if(!agencyGuide.includes('href="'+route+'"')&&!agencyGuide.includes('href="'+route+'#'))errors.push('Agency guide commercial link missing: '+route);
+}
+
+
 if(!fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8').includes('프로젝트 범위에 포함되는 경우 조율합니다.')||!['/services/#marketing-objectives','/services/#media-partnership','/insights/creator-content-in-store-experience/','/cases/herahera-seoul-fnb/','/cases/yuki-clinic/','/contact/'].every(link=>fs.readFileSync(path.join(root,'insights/japan-inbound-creator-marketing/index.html'),'utf8').includes('href="'+link+'"')))errors.push('Consolidated inbound guide lost service scope, evidence or inquiry paths');
 
 
