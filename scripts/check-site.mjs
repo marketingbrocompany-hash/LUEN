@@ -608,6 +608,17 @@ const checks=[
 ];
 for(const [name,pass] of checks)if(!pass)errors.push('Regression check failed: '+name);
 
+// Maintain contextual discovery of the established agency comparison guide.
+const agencyGuideRoute='/insights/how-to-choose-japan-marketing-agency/';
+const agencyGuideSources=['project-guide/index.html','insights/japan-market-entry-preparation/index.html','insights/japan-inbound-creator-marketing/index.html'];
+for(const source of agencyGuideSources){
+  const sourceHtml=fs.readFileSync(path.join(root,source),'utf8');
+  if(sourceHtml.split('href="'+agencyGuideRoute+'"').length!==2)errors.push(source+': expected exactly one contextual agency guide link');
+}
+const agencyGuideDestination=fs.readFileSync(path.join(root,agencyGuideRoute.slice(1),'index.html'),'utf8');
+if(!agencyGuideDestination.includes('rel="canonical" href="https://luenkorea.com'+agencyGuideRoute+'"'))errors.push('Agency guide canonical destination changed');
+console.log('LUEN_AGENCY_GUIDE_LINK_QA '+JSON.stringify({sources:agencyGuideSources.length}));
+
 // The original asset inventory is archival only; never use it as live metadata.
 const retiredRuntime=['offline-activation.js','asset-manifest.json'];
 if(known.has('assets/js/offline-activation.js')||known.has('asset-manifest.json'))errors.push('Retired runtime wrapper or inventory restored');
